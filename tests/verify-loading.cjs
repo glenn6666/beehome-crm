@@ -23,6 +23,10 @@ async function seed(t){await t.ctx.writeDataCache(clone(data),'fixture-token',t.
  // A warm reload paints data while the server promise remains unresolved.
  t=setup();await seed(t);p=t.ctx.boot();await until(()=>t.ctx.D!==null);assert.equal(t.paints(),1);assert(t.elements.get('#syncText').textContent.includes('背景更新'));
  const updated=clone(data);updated.cases[0]['案名']='fresh-from-server';t.requests[0].resolve({ok:true,result:updated});await p;assert.equal(t.ctx.D.cases[0]['案名'],'fresh-from-server');assert.equal(t.paints(),2);
+ // Quote warmup starts from the cached first paint while getAll is still pending.
+ t=setup();await seed(t);let warmups=0,queued=[];t.ctx.uiWarmRecent=()=>warmups++;t.ctx.setTimeout=(fn,ms)=>{if(ms===0)queued.push(fn)};
+ p=t.ctx.boot();await until(()=>t.ctx.D!==null);queued.splice(0).forEach(fn=>fn());assert.equal(warmups,1);assert.equal(t.requests.length,1);
+ t.requests[0].resolve({ok:true,result:updated});await p;queued.splice(0).forEach(fn=>fn());assert.equal(warmups,2);
  // A late response cannot overwrite a form opened after the cached first paint.
  t=setup();await seed(t);p=t.ctx.boot();await until(()=>t.ctx.D!==null);t.ctx.S.view='editor';t.ctx.screenRevision++;const paints=t.paints();t.requests[0].resolve({ok:true,result:updated});await p;assert.equal(t.paints(),paints);assert.equal(t.ctx.S.view,'editor');
  // An explicit background refresh also preserves an already-open generic form.
@@ -56,6 +60,7 @@ async function seed(t){await t.ctx.writeDataCache(clone(data),'fixture-token',t.
  const qa=t.ctx.tradeLines('DEMO-Q1'),qb=t.ctx.tradeLines('DEMO-Q1');assert.strictEqual(qa,qb);assert.equal(t.requests.length,1);
  t.requests[0].resolve({ok:true,result:clone(quoteLines)});await qa;
  await until(()=>t.session.getItem(t.ctx.K_DATA_CACHE));
+ t.ctx.S.quoteCacheTimes['DEMO-Q1']=Date.now()-t.ctx.DATA_CACHE_TTL-1;await t.ctx.tradeLines('DEMO-Q1');assert.equal(t.requests.length,1,'immutable versions stay fast in the same authenticated session');
  p=t.ctx.load();t.requests[1].resolve({ok:true,result:clone(data)});await p;await t.ctx.tradeLines('DEMO-Q1');assert.equal(t.requests.length,2,'refresh must retain immutable quote lines');
  await until(()=>JSON.parse(t.session.getItem(t.ctx.K_DATA_CACHE)).quoteLines['DEMO-Q1']);
  const cachedEntry=t.session.getItem(t.ctx.K_DATA_CACHE),reloaded=setup();reloaded.session.setItem(reloaded.ctx.K_DATA_CACHE,cachedEntry);p=reloaded.ctx.boot();await until(()=>reloaded.ctx.D!==null);
