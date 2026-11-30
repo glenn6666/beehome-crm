@@ -24,6 +24,9 @@ function bhExtraRead_(head){
 function getProjectExtras(caseId){bhExtraCase_(caseId);return bhExtraRead_(bhExtraHead_(caseId));}
 function bhExtraText_(v,max){if(typeof v!=='string'||v.length>max)throw new Error('文字欄位格式不正確');return v;}
 function bhExtraNumber_(v,positive){if(typeof v!=='number'||!isFinite(v)||v<0||(positive&&v===0)||v>1e10)throw new Error('金額或數量格式不正確');return v;}
+function bhExtraImage_(v){
+  if(typeof v!=='string'||v.length>280000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(v))throw new Error('圖片格式不正確，請重新上傳');return v;
+}
 function bhExtraDate_(v,optional){
   if(optional&&v==='')return v;
   if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||new Date(v+'T00:00:00Z').toISOString().slice(0,10)!==v)throw new Error('日期格式不正確');return v;
@@ -39,7 +42,8 @@ function bhExtraValidate_(data){
     });
     var total=Math.round((qty*unitCost+1e-9)*100)/100,paid=payments.reduce(function(n,p){return n+p.amount},0);
     if(total>1e10||Math.round(paid*100)>Math.round(total*100))throw new Error('已匯金額不可超過此筆成本，請先調整成本金額');
-    return {id:id(c.id),trade:bhExtraText_(c.trade,100),item:bhExtraText_(c.item,300),supplier:bhExtraText_(c.supplier,200),date:bhExtraDate_(c.date),qty:qty,unit:bhExtraText_(c.unit,30),unitCost:unitCost,note:bhExtraText_(c.note,1000),payments:payments};
+    var result={id:id(c.id),trade:bhExtraText_(c.trade,100),item:bhExtraText_(c.item,300),supplier:bhExtraText_(c.supplier,200),date:bhExtraDate_(c.date),qty:qty,unit:bhExtraText_(c.unit,30),unitCost:unitCost,note:bhExtraText_(c.note,1000),payments:payments};
+    if(c.image!=null&&c.image!=='')result.image=bhExtraImage_(c.image);return result;
   });
   var materials=data.materials.map(function(m){
     if(!m.item||!m.trade||['待確認','已確認'].indexOf(m.status)<0)throw new Error('請填工程、材料名稱與確認狀態');

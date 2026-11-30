@@ -20,6 +20,9 @@ bad=clone(record);bad.costs[0].qty=-1;assert.throws(()=>backend.saveProjectExtra
 bad=clone(record);bad.materials[0].image='javascript:alert(1)';assert.throws(()=>backend.saveProjectExtras('CASE-A',1,'request-bad-image',bad),/圖片格式/);
 bad=clone(record);bad.materials[0].confirmedDate='2026-02-30';assert.throws(()=>backend.saveProjectExtras('CASE-A',1,'request-bad-date',bad),/日期格式/);
 bad=clone(record);bad.costs.push(clone(bad.costs[0]));assert.throws(()=>backend.saveProjectExtras('CASE-A',1,'request-duplicate',bad),/編號重複/);
+let withPhoto=clone(record);withPhoto.costs[0].image=image;withPhoto.costs[0].trade='自訂押金費用';
+assert.deepEqual(clone(backend.bhExtraValidate_(withPhoto)),withPhoto,'cost photo and custom trade survive backend validation');
+bad=clone(withPhoto);bad.costs[0].image='data:image/svg+xml;base64,PHN2Zz4=';assert.throws(()=>backend.bhExtraValidate_(bad),/圖片格式/);
 let large=clone(record);large.materials[0].image='data:image/jpeg;base64,'+'A'.repeat(90000);r=backend.saveProjectExtras('CASE-A',1,'request-large-image',large);assert.equal(r.revision,2);assert.deepEqual(clone(backend.getProjectExtras('CASE-A').data),large);
 assert(tables['工程附加資料'].rows.slice(1).every(r=>r[2].startsWith('~')&&r[2].length<=35001));
 failIndex=true;assert.throws(()=>backend.saveProjectExtras('CASE-A',2,'request-failed-commit',record),/commit failure/);failIndex=false;assert.equal(backend.getProjectExtras('CASE-A').revision,2);assert(!locked,'lock releases after failure');
@@ -35,6 +38,8 @@ ctx.callApi=async (fn,args)=>{calls++;if(fail)throw Error('network unavailable')
  a.data.costs[0].payments.push({id:'pay-2',date:'2026-11-30',amount:3000,method:'匯款',reference:'67890',note:''});ctx.extraDirty();await ctx.extraSave();assert.equal(remote.revision,2);assert.equal(remote.data.costs[0].payments.length,2);assert(!a.dirty);
  a.data.costs[0].note='retry draft';ctx.extraDirty();fail=true;await ctx.extraSave();assert(a.dirty);assert(a.error.includes('network'));assert.equal(a.data.costs[0].note,'retry draft');fail=false;await ctx.extraSave();assert(!a.dirty);
  const publicHtml=ctx.extraMaterialPrintHtml(record.materials,'木作工程');assert(publicHtml.includes(image));assert(publicHtml.includes('A-01'));assert(!publicHtml.includes('成本800'));assert(!publicHtml.includes('12345'));assert(!publicHtml.includes('測試廠商'));assert.equal(ctx.extraMaterialPrintHtml(record.materials,'水電工程'),'');
+ const tradeInput=ctx.extraField('trade','工程類別','自訂押金費用','suggest',['木作工程']);assert(tradeInput.includes('<input'));assert(tradeInput.includes('<datalist'));assert(!tradeInput.includes('<select'));assert(tradeInput.includes('自訂押金費用'));
+ ctx.S.extraForm={kind:'cost',id:'',value:withPhoto.costs[0]};let form=ctx.extraFormHtml();assert(form.includes('成本照片／單據'));assert(form.includes(image));assert(form.includes('僅供後台查閱'));assert(ctx.extraCostPhoto(withPhoto.costs[0]).includes('查看照片'));assert.equal(ctx.extraCostPhoto(record.costs[0]),'');ctx.S.extraForm=null;
  ctx.S.view='case';ctx.S.pl=clone(lines);ctx.S.printQuote={'案件ID':'DEMO-K','日期':data.today};ctx.S.printTrade='木作工程';ctx.S.printMaterials=false;ctx.vPrint();assert(elements.get('#app').innerHTML.includes('includeMaterials'));assert(elements.get('#app').innerHTML.includes('quoteMaterialAttachment'));assert.equal(elements.get('#quoteMaterialAttachment').innerHTML,'');
  token='different-login';assert.equal(ctx.extraState('DEMO-K').data,null,'no private record leaks across login scopes');
  assert.throws(()=>ctx.extraNumber('',true));assert.throws(()=>ctx.extraNumber('-1',true));assert(!ctx.extraValidDate('2026-02-30'));

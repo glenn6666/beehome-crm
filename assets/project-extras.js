@@ -30,10 +30,20 @@ function openExtras(tab){
 }
 function extraTab(tab){if(extraBusy())return;if(S.extraForm&&!confirm('切換分頁會捨棄目前表單，確定繼續？'))return;S.extraForm=null;S.extraTab=tab;vExtras()}
 function extraField(key,label,value,type,options){
-  var input=options?'<select data-extra="'+key+'" id="ex-'+key+'">'+options.map(function(o){return '<option value="'+esc(o)+'"'+(o===value?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select>':type==='textarea'?'<textarea data-extra="'+key+'" id="ex-'+key+'">'+esc(value||'')+'</textarea>':'<input data-extra="'+key+'" id="ex-'+key+'" type="'+(type||'text')+'"'+(type==='number'?' min="0" step="any"':'')+' value="'+esc(value==null?'':value)+'">';
+  var input=type==='suggest'?'<input data-extra="'+key+'" id="ex-'+key+'" list="extra-'+key+'-options" maxlength="100" placeholder="選擇或自行輸入工程類別" value="'+esc(value||'')+'"><datalist id="extra-'+key+'-options">'+options.map(function(o){return '<option value="'+esc(o)+'"></option>'}).join('')+'</datalist>':options?'<select data-extra="'+key+'" id="ex-'+key+'">'+options.map(function(o){return '<option value="'+esc(o)+'"'+(o===value?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select>':type==='textarea'?'<textarea data-extra="'+key+'" id="ex-'+key+'">'+esc(value||'')+'</textarea>':'<input data-extra="'+key+'" id="ex-'+key+'" type="'+(type||'text')+'"'+(type==='number'?' min="0" step="any"':'')+' value="'+esc(value==null?'':value)+'">';
   return '<div class="kv"><label for="ex-'+key+'">'+label+'</label>'+input+'</div>';
 }
 function extraFormValues(){var o={};document.querySelectorAll('[data-extra]').forEach(function(e){o[e.dataset.extra]=e.value});return o}
+function extraPhotoField(v,isCost){
+  return '<div class="kv"><label for="extraImage">'+(isCost?'成本照片／單據（選填）':'材料照片')+'（JPG、PNG、WebP，最多 15 MB）</label><input id="extraImage" type="file" accept="image/jpeg,image/png,image/webp" onchange="extraUpload(this.files)"><p class="muted">'+(isCost?'每筆成本可附一張照片，自動縮圖後隨案件儲存，僅供後台查閱。':'自動縮圖後隨案件儲存，報價單會列出這張照片。')+'</p><div id="extraImagePreview">'+(v.image?'<img class="extra-upload-preview" src="'+esc(v.image)+'" alt="目前'+(isCost?'成本':'材料')+'照片">':'尚未選擇圖片')+'</div><button type="button" class="s" onclick="extraClearPhoto()">移除照片</button></div>';
+}
+function extraClearPhoto(){if(extraBusy()||!S.extraForm)return;Object.assign(S.extraForm.value,extraFormValues());S.extraForm.value.image='';vExtras()}
+function extraViewPhoto(id){
+  var c=extraState(S.caseId).data.costs.find(function(c){return c.id===id});if(!c||!c.image)return;
+  var d=document.createElement('dialog');d.className='extra-photo-dialog';d.setAttribute('aria-label','成本照片：'+c.item);d.innerHTML='<div><b>'+esc(c.item)+'・成本照片</b><button type="button" class="s" autofocus>關閉</button></div><img src="'+esc(c.image)+'" alt="'+esc(c.item)+'成本照片">';
+  d.querySelector('button').onclick=function(){d.close()};d.addEventListener('close',function(){d.remove()},{once:true});document.body.appendChild(d);d.showModal();
+}
+function extraCostPhoto(c){return c.image?'<button type="button" class="extra-cost-photo" onclick="extraViewPhoto(\''+c.id+'\')" aria-label="查看'+esc(c.item)+'成本照片"><img src="'+esc(c.image)+'" alt="'+esc(c.item)+'成本照片"><span>查看照片</span></button>':''}
 function extraCats(){var q=latestTradeQuote(D,S.caseId),ls=q&&(S.quoteCache||{})[q['報價ID']]||[];return tradeCats(ls).concat(extraState(S.caseId).data.costs.map(function(c){return c.trade}),extraState(S.caseId).data.materials.map(function(m){return m.trade})).filter(function(v,i,a){return v&&a.indexOf(v)===i})}
 function extraStart(kind,id){if(extraBusy())return;var x=extraState(S.caseId),list=kind==='material'?x.data.materials:x.data.costs,r=list.find(function(r){return r.id===id});S.extraForm={kind:kind,id:id||'',value:extraClone(r||{})};vExtras();var form=document.getElementById('extraForm');if(form)form.scrollIntoView({block:'start',behavior:'smooth'})}
 function extraFormHtml(){
@@ -43,9 +53,10 @@ function extraFormHtml(){
     h+='<div class="kv"><label>成本項目</label><div>'+esc(c.trade+'／'+c.item+'／'+c.supplier)+'</div><p>尚未付款 NT$ '+extraMoney(extraCostAmount(c)-extraPaid(c))+'</p></div>';
     h+=extraField('date','匯款日期',D.today,'date')+extraField('amount','本次已匯金額（NT$）','','number')+extraField('method','付款方式','匯款','text',['匯款','現金','其他'])+extraField('reference','交易末五碼／憑證編號','')+extraField('note','匯款備註','','textarea');
   }else{
-    h+=extraField('trade','工程類別',v.trade||extraCats()[0],'text',extraCats())+extraField('item',kind==='material'?'報價項目／材料名稱':'成本項目',v.item);
+    h+=extraField('trade','工程類別',v.trade||'','suggest',extraCats())+extraField('item',kind==='material'?'報價項目／材料名稱':'成本項目',v.item);
     if(kind==='cost')h+=extraField('supplier','廠商／收款對象',v.supplier)+extraField('date','成本日期',v.date||D.today,'date')+extraField('qty','數量',v.qty==null?1:v.qty,'number')+extraField('unit','單位',v.unit||'式')+extraField('unitCost','成本單價（NT$）',v.unitCost,'number')+extraField('note','內部備註',v.note,'textarea');
-    else h+=extraField('brand','品牌',v.brand)+extraField('model','型號／規格',v.model)+extraField('color','色號／表面處理',v.color)+extraField('status','確認狀態',v.status||'待確認','text',['待確認','已確認'])+extraField('confirmedDate','確認日期（已確認時必填）',v.confirmedDate||'','date')+extraField('note','客戶可見說明',v.note,'textarea')+'<div class="kv"><label for="extraImage">材料照片（JPG、PNG、WebP，最多 15 MB）</label><input id="extraImage" type="file" accept="image/jpeg,image/png,image/webp" onchange="extraUpload(this.files)"><p class="muted">自動縮圖後隨案件儲存，報價單會列出這張照片。</p><div id="extraImagePreview">'+(v.image?'<img class="extra-upload-preview" src="'+esc(v.image)+'" alt="目前材料照片">':'尚未選擇圖片')+'</div></div>';
+    else h+=extraField('brand','品牌',v.brand)+extraField('model','型號／規格',v.model)+extraField('color','色號／表面處理',v.color)+extraField('status','確認狀態',v.status||'待確認','text',['待確認','已確認'])+extraField('confirmedDate','確認日期（已確認時必填）',v.confirmedDate||'','date')+extraField('note','客戶可見說明',v.note,'textarea');
+    h+=extraPhotoField(v,kind==='cost');
   }
   return h+'</div><div class="row acts"><button type="button" class="p" onclick="extraApply()"'+(extraBusy()?' disabled':'')+'>加入待儲存資料</button><button type="button" class="s" onclick="if(!extraBusy()){S.extraForm=null;vExtras()}">取消</button></div></div>';
 }
@@ -61,10 +72,11 @@ function extraApply(){
       if(Math.round((extraPaid(r)+amount)*100)>Math.round(extraCostAmount(r)*100))throw Error('已匯金額不可超過此筆成本');
       r.payments.push({id:extraId(),date:v.date,amount:amount,method:v.method,reference:v.reference.trim(),note:v.note.trim()});
     }else{
-      if(!v.trade||!v.item.trim())throw Error('請填寫工程及項目名稱');
+      v.trade=v.trade.trim();if(!v.trade||!v.item.trim())throw Error('請填寫工程及項目名稱');
       if(f.kind==='cost'){
         if(!extraValidDate(v.date))throw Error('請填有效的成本日期');
         r={id:f.id||extraId(),trade:v.trade,item:v.item.trim(),supplier:v.supplier.trim(),date:v.date,qty:extraNumber(v.qty,true),unit:v.unit.trim(),unitCost:extraNumber(v.unitCost,false),note:v.note.trim(),payments:f.value.payments||[]};
+        if(f.value.image)r.image=f.value.image;
         if(extraCostAmount(r)>1e10||Math.round(extraPaid(r)*100)>Math.round(extraCostAmount(r)*100))throw Error('成本金額不可低於已匯金額');
       }else{
         if(!f.value.image)throw Error('請先上傳材料圖片');
@@ -97,7 +109,7 @@ async function extraUpload(files){
   // Preserve all typed metadata when the asynchronous image finishes.
   Object.assign(form.value,extraFormValues());
   if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>15*1024*1024)return alert('請選擇 15 MB 以內的 JPG、PNG 或 WebP 圖片');
-  x.uploading=true;var box=document.getElementById('extraImagePreview');box.textContent='正在處理材料圖片…';
+  x.uploading=true;var box=document.getElementById('extraImagePreview');box.textContent='正在處理照片…';
   var url=URL.createObjectURL(f);
   try{
     var img=await new Promise(function(resolve,reject){var i=new Image();i.onload=function(){resolve(i)};i.onerror=function(){reject(Error('圖片無法讀取，請換一張圖片'))};i.src=url});
@@ -106,7 +118,7 @@ async function extraUpload(files){
     for(var quality=.7;result.length>280000&&quality>=.3;quality-=.1)result=cv.toDataURL('image/jpeg',quality);
     if(result.length>280000)throw Error('圖片細節過多，請裁切後重新上傳');
     if(S.extraForm!==form||S.extras!==x||extraScope()!==x.scope)return;form.value.image=result;
-    box.innerHTML='<img class="extra-upload-preview" src="'+esc(result)+'" alt="上傳的材料照片">';
+    box.innerHTML='<img class="extra-upload-preview" src="'+esc(result)+'" alt="上傳的'+(form.kind==='cost'?'成本':'材料')+'照片">';
   }catch(e){box.textContent=e.message||String(e)}finally{URL.revokeObjectURL(url);x.uploading=false}
 }
 function vExtras(){
@@ -117,7 +129,7 @@ function vExtras(){
     var t=extraTotals(x.data.costs),q=latestTradeQuote(D,S.caseId),ls=q&&(S.quoteCache||{})[q['報價ID']],estimate=ls?bhCalcQuote(ls.map(function(l){return{category:l['工程類別'],qty:l['換算數量'],cost:l['成本價'],price:l['報價單價']}}),0):null,contract=bhNum(k['合約總價']);
     h+='<div class="extra-metrics">'+[['預估成本（報價明細）',estimate?'NT$ '+extraMoney(estimate.cost)+(estimate.missingCost?'（尚有缺成本項目）':''):'報價明細尚未載入'],['實際成本','NT$ '+extraMoney(t.cost)],['已匯成本','NT$ '+extraMoney(t.paid)],['未付成本','NT$ '+extraMoney(t.due)]].map(function(m){return '<div class="card"><span>'+m[0]+'</span><strong>'+m[1]+'</strong></div>'}).join('')+'</div>';
     h+='<p class="muted">實際成本＝數量 × 成本單價；已匯款只扣抵未付，不重複計入成本。'+(contract?'合約總價減實際成本：NT$ '+extraMoney(contract-t.cost)+'（依目前已登錄成本估算）。':'')+'</p><div class="card"><div class="card-hd"><h3>廠商成本明細</h3><button class="p" onclick="extraStart(\'cost\')"'+(extraBusy()?' disabled':'')+'>＋新增成本</button></div>';
-    h+=x.data.costs.length?'<div class="scroll"><table><thead><tr><th>工程／項目</th><th>廠商／日期</th><th>數量 × 單價</th><th>實際成本</th><th>已匯</th><th>未付</th><th>操作</th></tr></thead><tbody>'+x.data.costs.map(function(c){return '<tr><td>'+esc(c.trade)+'<br><b>'+esc(c.item)+'</b></td><td>'+esc(c.supplier)+'<br>'+esc(c.date)+'</td><td>'+extraMoney(c.qty)+' '+esc(c.unit)+' × '+extraMoney(c.unitCost)+'</td><td>'+extraMoney(extraCostAmount(c))+'</td><td>'+extraMoney(extraPaid(c))+'</td><td>'+extraMoney(extraCostAmount(c)-extraPaid(c))+'</td><td><div class="extra-actions"><button class="s" onclick="extraStart(\'cost\',\''+c.id+'\')">修改</button><button class="p" onclick="extraStart(\'payment\',\''+c.id+'\')">＋已匯款</button><button class="s" onclick="extraRemove(\'cost\',\''+c.id+'\')">移除</button></div></td></tr>'}).join('')+'</tbody></table></div>':'<p class="muted">尚未登錄成本。新增廠商支出後，即可記錄分次匯款。</p>';
+    h+=x.data.costs.length?'<div class="scroll"><table><thead><tr><th>工程／項目</th><th>廠商／日期</th><th>數量 × 單價</th><th>實際成本</th><th>已匯</th><th>未付</th><th>操作</th></tr></thead><tbody>'+x.data.costs.map(function(c){return '<tr><td>'+esc(c.trade)+'<br><b>'+esc(c.item)+'</b>'+extraCostPhoto(c)+'</td><td>'+esc(c.supplier)+'<br>'+esc(c.date)+'</td><td>'+extraMoney(c.qty)+' '+esc(c.unit)+' × '+extraMoney(c.unitCost)+'</td><td>'+extraMoney(extraCostAmount(c))+'</td><td>'+extraMoney(extraPaid(c))+'</td><td>'+extraMoney(extraCostAmount(c)-extraPaid(c))+'</td><td><div class="extra-actions"><button class="s" onclick="extraStart(\'cost\',\''+c.id+'\')">修改</button><button class="p" onclick="extraStart(\'payment\',\''+c.id+'\')">＋已匯款</button><button class="s" onclick="extraRemove(\'cost\',\''+c.id+'\')">移除</button></div></td></tr>'}).join('')+'</tbody></table></div>':'<p class="muted">尚未登錄成本。新增廠商支出後，即可記錄分次匯款。</p>';
     h+='</div><div class="card"><h3>已匯款紀錄</h3><div class="scroll"><table><tr><th>日期</th><th>工程／成本項目</th><th>收款廠商</th><th>金額</th><th>方式／憑證</th><th>備註</th><th></th></tr>'+x.data.costs.map(function(c){return c.payments.map(function(p){return '<tr><td>'+esc(p.date)+'</td><td>'+esc(c.trade+'／'+c.item)+'</td><td>'+esc(c.supplier)+'</td><td>'+extraMoney(p.amount)+'</td><td>'+esc(p.method)+'<br>'+esc(p.reference)+'</td><td>'+esc(p.note)+'</td><td><button class="s" onclick="extraRemove(\'cost\',\''+c.id+'\',\''+p.id+'\')">移除</button></td></tr>'}).join('')}).join('')+'</table></div><p class="muted">這裡只登錄已完成的付款，不會執行銀行匯款。</p></div>';
   }else{
     h+='<div class="card"><div class="card-hd"><h3>材料圖片確認</h3><button class="p" onclick="extraStart(\'material\')"'+(extraBusy()?' disabled':'')+'>＋新增材料圖片</button></div><p class="muted">依工程選擇材料、品牌、型號與色號。客戶報價單可附上目前選材圖片；歷史報價也使用此案件目前的選材資料。</p><div class="extra-material-grid">'+x.data.materials.map(function(m){return '<article class="extra-material"><img src="'+esc(m.image)+'" alt="'+esc(m.item)+'"><div><span class="tag">'+esc(m.trade)+'／'+esc(m.status)+'</span><h4>'+esc(m.item)+'</h4><p>'+esc([m.brand,m.model,m.color].filter(Boolean).join('／'))+'</p>'+(m.confirmedDate?'<p>確認日期：'+esc(m.confirmedDate)+'</p>':'')+'<p>'+esc(m.note)+'</p><div class="row"><button class="s" onclick="extraStart(\'material\',\''+m.id+'\')">修改</button><button class="s" onclick="extraRemove(\'material\',\''+m.id+'\')">移除</button></div></div></article>'}).join('')+'</div>'+(x.data.materials.length?'':'<p class="muted">尚未加入材料圖片。可上傳板材、磁磚、五金或設備照片。</p>')+'</div>';
