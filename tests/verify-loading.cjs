@@ -27,6 +27,12 @@ async function seed(t){await t.ctx.writeDataCache(clone(data),'fixture-token',t.
  t=setup();await seed(t);p=t.ctx.boot();await until(()=>t.ctx.D!==null);t.ctx.S.view='editor';t.ctx.screenRevision++;const paints=t.paints();t.requests[0].resolve({ok:true,result:updated});await p;assert.equal(t.paints(),paints);assert.equal(t.ctx.S.view,'editor');
  // An explicit background refresh also preserves an already-open generic form.
  t.ctx.S.view='list';t.ctx.screenIsForm=true;p=t.ctx.load({background:true});t.requests[1].resolve({ok:true,result:clone(data)});await p;assert.equal(t.paints(),paints);
+ // Opening a case while a cached startup refresh is pending must repaint its quotes.
+ t=setup();await seed(t);p=t.ctx.boot();await until(()=>t.ctx.D!==null);
+ t.ctx.S.view='case';t.ctx.screenRevision++;const casePaints=t.paints();
+ t.requests[0].resolve({ok:true,result:updated});await p;assert.equal(t.paints(),casePaints+1);
+ p=t.ctx.load({background:true});t.requests[1].resolve({ok:true,result:updated});await p;assert.equal(t.paints(),casePaints+2,'manual case refresh must repaint quotes');
+ t.ctx.screenIsForm=true;p=t.ctx.load({background:true});t.requests[2].resolve({ok:true,result:updated});await p;assert.equal(t.paints(),casePaints+2,'inline rename must remain intact');
  // Failed synchronization keeps cached data available, with an honest error state.
  t=setup();await seed(t);p=t.ctx.boot();t.requests[0].reject(Error('offline'));await p;assert(t.ctx.D);assert(t.elements.get('#syncText').textContent.includes('更新失敗'));assert.equal(t.elements.get('#syncRetry').disabled,false);
  // Logout and expired authorization remove cached data and ignore late reads.

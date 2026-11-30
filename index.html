@@ -876,7 +876,7 @@ function load(options){
     if(!validData(d))throw new Error('伺服器資料格式不完整');
     D=d;S.dataCacheSavedAt=Date.now();writeDataCache(d,token,url,epoch);
     // 更新途中若已進入表單，不重畫，保留使用者正在輸入的內容。
-    if(!opt.background||revision===screenRevision&&!screenIsForm&&(S.view==='list'||S.view==='prices'))render();
+    if(!opt.background||!screenIsForm&&(S.view==='case'||revision===screenRevision&&(S.view==='list'||S.view==='prices')))render();
     syncState('資料已更新',false,false);
     // 先預載第一個案件的最新報價，進入案件時共用同一個請求。
     setTimeout(function(){if(!current()||!D||S.view!=='list'||!D.cases.length)return;var q=latestTradeQuote(D,D.cases[0]['案件ID']);if(q)tradeLines(q['報價ID'],true).catch(function(){})},0);
@@ -983,9 +983,9 @@ function openTradeRename(cat,button){
   if(button.disabled)return;
   var form=document.createElement('form');form.className='card';
   form.innerHTML='<label>新的工程名稱 <input aria-label="新的工程名稱" required value="'+esc(cat)+'"></label><button type="submit">確認更名</button><button type="button" class="s">取消更名</button>';
-  button.disabled=true;button.parentElement.appendChild(form);
-  form.querySelector('[type="button"]').onclick=function(){form.remove();button.disabled=false};
-  form.onsubmit=function(e){e.preventDefault();var name=form.querySelector('input').value.trim();if(!name)return;form.remove();button.disabled=false;renameTrade(cat,button,name)};
+  screenIsForm=true;screenRevision++;button.disabled=true;button.parentElement.appendChild(form);
+  form.querySelector('[type="button"]').onclick=function(){form.remove();screenIsForm=false;button.disabled=false};
+  form.onsubmit=function(e){e.preventDefault();var name=form.querySelector('input').value.trim();if(!name)return;form.remove();screenIsForm=false;button.disabled=false;renameTrade(cat,button,name)};
   form.querySelector('input').focus();form.querySelector('input').select();
 }
 async function renameTrade(cat,button,name){
