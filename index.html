@@ -380,9 +380,15 @@ details.card>summary{cursor:pointer;font-weight:700;padding:4px 0}details[open].
 .quote-payments{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #c7cdd1;margin:10px 0 14px;break-inside:avoid}.quote-payments div{padding:8px;border-right:1px solid #c7cdd1}.quote-payments div:last-child{border:0}.quote-payments b{display:block;font-weight:600}
 .quote-signatures{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:30px;break-inside:avoid}.quote-signatures div{padding-top:10px;border-top:1px solid #707b82}.quote-foot{margin-top:25px;border-top:1px solid #d4d9dc;padding-top:8px;color:#68757d;font-size:11px;text-align:center}
 @media screen and (max-width:700px){.quote-paper{overflow-x:auto}.quote-paper .qdoc{min-width:720px}}
-@media print{@page quote{size:A4 portrait;margin:12mm}.qdoc{page:quote;max-width:none;padding:0;font-size:11px}.qdoc h2{font-size:21px}.qdoc .quote-detail th,.qdoc .quote-detail td{font-size:10px;padding:5px}.qdoc thead{display:table-header-group}.qdoc tr{break-inside:avoid}.qdoc .trade-group{break-after:avoid}.qdoc .quote-detail th{-webkit-print-color-adjust:exact;print-color-adjust:exact}.quote-paper{overflow:visible}.quote-project{font-size:16px}.qdoc .quote-totals .grand th,.qdoc .quote-totals .grand td{font-size:14px}}
+@media print{.qdoc{page:auto;max-width:none;padding:0;font-size:11px}.qdoc h2{font-size:21px}.qdoc .quote-detail th,.qdoc .quote-detail td{font-size:10px;padding:5px}.qdoc thead{display:table-header-group}.qdoc tr{break-inside:avoid}.qdoc .trade-group{break-after:avoid}.qdoc .quote-detail th{-webkit-print-color-adjust:exact;print-color-adjust:exact}.quote-paper{overflow:visible}.quote-project{font-size:16px}.qdoc .quote-totals .grand th,.qdoc .quote-totals .grand td{font-size:14px}}
 @media print{
-@page quote{margin:10mm}
+
+/* Use the default A4 page throughout the quote. A named page on the article
+   makes Chromium append an empty default page after the article ends. */
+body:has(.qdoc){page:auto}
+body:has(.qdoc) main{page:auto;padding:0;margin:0;max-width:none}
+.quote-paper{page:auto}
+#quoteMaterialAttachment:empty{display:none}
 .qdoc.qdoc-single{font-size:10.5px;line-height:1.4}
 .qdoc-single .quote-brand{padding-bottom:9px;margin-bottom:10px;border-bottom-width:2px}
 .qdoc-single .quote-company{font-size:13px}.qdoc-single h2{font-size:18px;letter-spacing:2px;margin-top:2px}
