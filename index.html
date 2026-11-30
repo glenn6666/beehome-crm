@@ -979,8 +979,17 @@ function tradeLines(id,quiet){
 function quoteButton(button,text){if(!button)return function(){};var original=button.textContent;button.disabled=true;button.textContent=text;button.setAttribute('aria-busy','true');return function(){button.disabled=false;button.textContent=original;button.removeAttribute('aria-busy')}}
 function tradeCats(ls){return BH.CATEGORIES.concat(ls.map(function(l){return l['工程類別']})).filter(function(c,i,a){return c&&a.indexOf(c)===i})}
 function tradeFingerprint(ls,cat){return JSON.stringify(ls.filter(function(l){return l['工程類別']===cat}).map(function(l){return ['工程類別','項目','尺寸cm','換算數量','單位','成本價','報價單價','廠商','備註'].map(function(f){return String(l[f]==null?'':l[f])})}))}
-async function renameTrade(cat,button){
-  var name=prompt('將「'+cat+'」的現有明細移至工程名稱：',cat);if(name===null)return;name=name.trim();if(!name||name===cat)return;
+function openTradeRename(cat,button){
+  if(button.disabled)return;
+  var form=document.createElement('form');form.className='card';
+  form.innerHTML='<label>新的工程名稱 <input aria-label="新的工程名稱" required value="'+esc(cat)+'"></label><button type="submit">確認更名</button><button type="button" class="s">取消更名</button>';
+  button.disabled=true;button.parentElement.appendChild(form);
+  form.querySelector('[type="button"]').onclick=function(){form.remove();button.disabled=false};
+  form.onsubmit=function(e){e.preventDefault();var name=form.querySelector('input').value.trim();if(!name)return;form.remove();button.disabled=false;renameTrade(cat,button,name)};
+  form.querySelector('input').focus();form.querySelector('input').select();
+}
+async function renameTrade(cat,button,name){
+  name=String(name||'').trim();if(!name||name===cat)return;
   var id=S.caseId,done=quoteButton(button,'更名中…');
   try{
     var data=await api('getAll'),q=latestTradeQuote(data,id),lines=q?await api('getQuoteLines',q['報價ID']):[];
@@ -1000,7 +1009,7 @@ function drawTradeQuotes(){
     box.innerHTML='<div class="trade-grid">'+cats.map(function(cat,i){var rows=ls.filter(function(l){return l['工程類別']===cat});return '<section class="trade-card"><div class="trade-title"><h4>'+esc(cat)+'</h4><span class="tag">'+(rows.length?rows.length+' 項':'尚未報價')+'</span></div><div class="trade-amount">'+(rows.length?'NT$ '+money(r.byCat[cat]):'—')+'</div><div class="row"><button class="p" data-trade-edit="'+i+'">'+(rows.length?'修改報價':'新增報價')+'</button>'+(rows.length?'<button class="s" data-trade-print="'+i+'">列印此工程</button><button class="s" data-trade-rename="'+i+'">更名工程</button>':'')+'</div></section>'}).join('')+'</div><div class="trade-total"><span>整案工程小計 <b>NT$ '+money(r.subtotal)+'</b></span><span>設計監工 <b>NT$ '+money(r.fee)+'</b></span><span>整案總計（未稅） <b>NT$ '+money(r.total)+'</b></span>'+(ls.length?'<button class="s" id="printAllTrades">整案報價單</button>':'')+'</div>';
     box.querySelectorAll('[data-trade-edit]').forEach(function(b){b.onclick=function(){openEditor(q&&q['報價ID'],cats[Number(b.dataset.tradeEdit)],b)}});
     box.querySelectorAll('[data-trade-print]').forEach(function(b){b.onclick=function(){openPrint(q['報價ID'],cats[Number(b.dataset.tradePrint)],b)}});
-    box.querySelectorAll('[data-trade-rename]').forEach(function(b){b.onclick=function(){renameTrade(cats[Number(b.dataset.tradeRename)],b)}});
+    box.querySelectorAll('[data-trade-rename]').forEach(function(b){b.onclick=function(){openTradeRename(cats[Number(b.dataset.tradeRename)],b)}});
     if($('#printAllTrades'))$('#printAllTrades').onclick=function(){openPrint(q['報價ID'],'',this)};
   }).catch(function(){if($('#tradeQuotes')===box){box.textContent='工程報價讀取失敗。';var b=document.createElement('button');b.className='s';b.textContent='重新讀取';b.onclick=drawTradeQuotes;box.appendChild(b)}});
 }

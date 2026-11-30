@@ -87,13 +87,12 @@ const settle=()=>new Promise(resolve=>setImmediate(resolve));
  ctx.saveQ();await settle();await settle();assert.equal(ctx.S.view,'editor');assert.equal(ctx.S.savingQuote,false);assert.equal(elements.get('#saveQuoteBtn').disabled,false);
  console.log('PASS: trade isolation, latest merge, pricing, conflict/duplicate guards, validation, single/all/custom printing, unsaved preview without API calls, 5% fee toggle and totals, preserved draft/note, retry after failure');
  // Rename preserves every value and all unrelated trades, and rejects collisions.
- ctx.api=realApi;ctx.prompt=()=> '代購工程';
+ ctx.api=realApi;
  const beforeRename=clone(serverLines),beforeCount=saved.length;
- await ctx.renameTrade('水電工程',null);
+ await ctx.renameTrade('水電工程',null,'代購工程');
  assert.equal(saved.length,beforeCount+1);
  assert.deepEqual(saved.at(-1)[1],beforeRename.map(l=>l['工程類別']==='水電工程'?{...l,'工程類別':'代購工程'}:l));
- ctx.prompt=()=> '木作工程';
- await ctx.renameTrade('代購工程',null);
+ await ctx.renameTrade('代購工程',null,'木作工程');
  assert.equal(saved.length,beforeCount+1);assert(ctx.alerts.at(-1).includes('已有明細'));
  console.log('PASS: rename preserves costs/prices/other trades and blocks category collisions');
 })().catch(e=>{console.error(e);process.exitCode=1});
