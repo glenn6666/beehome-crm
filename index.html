@@ -399,7 +399,7 @@ details.card>summary{cursor:pointer;font-weight:700;padding:4px 0}details[open].
 .qdoc-single .quote-signatures{margin-top:16px;gap:24px}.qdoc-single .quote-signatures div{padding-top:6px}
 .qdoc-single .quote-foot{margin-top:10px;padding-top:5px;font-size:9px}
 }
-</style></head><body>
+</style><link rel="stylesheet" href="assets/project-extras.css"></head><body>
 <header><b class="brand"><img id="hdLogo" alt="蜂宅 BEE HOME"> <span>CRM・報價</span></b>
 <nav class="nav"><button type="button" data-v="list">案件</button><button type="button" data-v="prices">單價庫</button></nav>
 <button type="button" class="p hd-add" onclick="newCustomer()">＋客戶</button></header>
@@ -409,7 +409,7 @@ details.card>summary{cursor:pointer;font-weight:700;padding:4px 0}details[open].
 <label>密碼</label><input id="lgPw" type="password" autocomplete="current-password">
 <button class="p" id="lgBtn" type="submit">登入</button><div id="lgErr"></div></form></div>
 <div id="toast"></div>
-<script>
+<script src="assets/project-extras.js"></script><script>
 // ===== 共用計算邏輯（伺服器與網頁共用）=====
 var BH = {
   CM_PER_CHI: 30.3,          // 1 台尺 = 30.3 cm
@@ -835,7 +835,7 @@ function callApi(fn,a,quiet){var token=localStorage.getItem(K_TOK)||'',mutation=
   if(mutation){clearDataCache();if(loadPending)syncState('資料變更中…',false,false)}
   return post({action:'call',fn:fn,args:a,token:token}).then(function(j){
     if(j.ok){if(mutation)clearDataCache();return j.result}
-    if(j.error==='auth'){if(token===(localStorage.getItem(K_TOK)||'')){localStorage.removeItem(K_TOK);clearDataCache();D=null;S.quoteCache={};$('#app').textContent='';$('#syncBar').hidden=true;showLogin('登入已過期，請重新輸入密碼')}var e=new Error('auth');e.auth=1;throw e}
+    if(j.error==='auth'){if(token===(localStorage.getItem(K_TOK)||'')){localStorage.removeItem(K_TOK);clearDataCache();D=null;S.quoteCache={};S.extras=null;S.extraForm=null;$('#app').textContent='';$('#syncBar').hidden=true;showLogin('登入已過期，請重新輸入密碼')}var e=new Error('auth');e.auth=1;throw e}
     throw new Error(j.error||'發生錯誤')}).catch(function(e){if(!e.auth&&!quiet)alert(e.message||e);throw e})}
 function showLogin(msg){$('#login').style.display='flex';$('#lgUrlRow').style.display=API_URL_DEFAULT?'none':'';
   $('#lgUrl').value=apiUrl();$('#lgErr').textContent=msg||'';$('#lgPw').value='';setTimeout(function(){(apiUrl()?$('#lgPw'):$('#lgUrl')).focus()},50)}
@@ -846,7 +846,7 @@ function doLogin(ev){ev.preventDefault();var u=$('#lgUrl').value.trim(),err=$('#
     if(!j.ok)throw new Error(j.error||'登入失敗');
     clearDataCache();localStorage.setItem(K_TOK,j.token);S.view='list';$('#login').style.display='none';return load()})
   .catch(function(e){err.textContent=e.message||String(e)}).then(function(){$('#lgBtn').disabled=false})}
-function logout(){if(!confirm('登出這台裝置？'))return;localStorage.removeItem(K_TOK);clearDataCache();D=null;S.quoteCache={};$('#app').textContent='';$('#syncBar').hidden=true;showLogin('')}
+function logout(){if(!confirm('登出這台裝置？'))return;localStorage.removeItem(K_TOK);clearDataCache();D=null;S.quoteCache={};S.extras=null;S.extraForm=null;$('#app').textContent='';$('#syncBar').hidden=true;showLogin('')}
 function boot(){$('#lgForm').onsubmit=doLogin;
   if(apiUrl()&&localStorage.getItem(K_TOK))return load({restoreCache:true,background:true}).catch(function(){});
   clearDataCache();showLogin('')}
@@ -882,7 +882,7 @@ function load(options){
   }).finally(function(){if(loadPending===job)loadPending=null});
   loadPending=job;return job.promise;
 }
-document.querySelectorAll('header button[data-v]').forEach(function(b){b.onclick=function(){if(!D)return toast('資料讀取中，請稍候');S.view=b.dataset.v;render()}});
+document.querySelectorAll('header button[data-v]').forEach(function(b){b.onclick=function(){if(!D)return toast('資料讀取中，請稍候');if(typeof extraBusy==='function'&&S.view==='extras'){if(extraBusy())return toast('處理中，請稍候');if((S.extraForm||S.extras&&S.extras.dirty)&&!confirm('離開後尚未儲存的成本與材料修改將捨棄，確定繼續？'))return;S.extras=null;S.extraForm=null}S.view=b.dataset.v;render()}});
 function cust(id){return D.customers.filter(function(c){return c['客戶ID']===id})[0]||{}}
 function kase(id){return D.cases.filter(function(c){return c['案件ID']===id})[0]}
 function pays(id){return D.payments.filter(function(p){return p['案件ID']===id})}
@@ -890,7 +890,7 @@ function unpaid(id){return pays(id).some(function(p){return bhNum(p['餘額'])>0
 function render(){
   screenRevision++;screenIsForm=false;
   document.querySelectorAll('header button[data-v]').forEach(function(b){b.classList.toggle('on',b.dataset.v===S.view)});
-  ({list:vList,case:vCase,editor:vEditor,prices:vPrices,print:vPrint,sched:vSched,schedPrint:vSchedPrint,contract:vContract,ctEdit:vCtEdit,crf:vCrf,crfPrint:vCrfPrint,inquiry:vInquiry,inquiryPrint:vInquiryPrint})[S.view]();
+  ({list:vList,case:vCase,editor:vEditor,prices:vPrices,print:vPrint,sched:vSched,schedPrint:vSchedPrint,contract:vContract,ctEdit:vCtEdit,crf:vCrf,crfPrint:vCrfPrint,inquiry:vInquiry,inquiryPrint:vInquiryPrint,extras:typeof vExtras==='function'?vExtras:vCase})[S.view]();
   window.scrollTo(0,0);
 }
 // ---- 案件列表 ----
@@ -928,7 +928,7 @@ function newCase(cid){S.view='list';form('新增案件（'+esc(cust(cid)['姓名
 function vCase(){
   var k=kase(S.caseId),c=cust(k['客戶ID']);
   var qs=D.quotes.filter(function(q){return q['案件ID']===k['案件ID']}).sort(function(a,b){return b['版本']-a['版本']});
-  var h='<div class="card"><div class="card-hd"><h3>'+esc(c['姓名'])+' <span class="muted">'+k['案件ID']+'</span></h3><div class="acts"><button class="s" onclick="editCase()">編輯案件</button></div></div>'+
+  var h='<div class="card"><div class="card-hd"><h3>'+esc(c['姓名'])+' <span class="muted">'+k['案件ID']+'</span></h3><div class="acts"><button class="s" onclick="editCase()">編輯案件</button>'+ (typeof extraCaseButtons==='function'?extraCaseButtons():'')+'</div></div>'+
     '<p class="who">📞 '+esc(c['電話'])+' ・ LINE '+esc(c['LINE'])+' ・ '+esc(c['Email'])+(c['地址']?' ・ 🏠 '+esc(c['地址']):'')+'</p><div class="grid">'+
     [['案名'],['地址'],['坪數'],['屋況'],['風格'],['負責人']].map(function(f){return '<div class="kv"><label>'+(f[0]==='地址'?'施工地址':f[0])+'</label><div class="val">'+esc(f[0]==='地址'?siteAddr(k,c):k[f[0]])+'</div></div>'}).join('')+
     '<div class="kv"><label>合約總價</label><div class="val amt">$'+money(k['合約總價'])+'</div></div></div><div class="stage-wrap"><label>階段</label><div class="stepper">'+BH.STAGES.map(function(s){return '<button type="button" class="'+(k['階段']===s?'on':'')+'" onclick="setStage(\''+s+'\')">'+s+'</button>'}).join('')+'</div></div></div>';
@@ -1113,8 +1113,8 @@ function vPrint(){
   var r=bhCalcQuote(S.pl.map(function(l){return{category:l['工程類別'],qty:l['換算數量'],price:l['報價單價']}}),rate);
   var cats=tradeCats(S.pl).filter(function(x){return S.pl.some(function(l){return l['工程類別']===x})}),pay=bhPaySchedule(r.total);
   var details=quoteDetailHtml(S.pl,cats),company='蜂宅室內裝修有限公司',contact='林晉安',project=k['案名']||caseName(k,c),validUntil=quoteValidUntil(q['日期']);
-  var h='<div class="noprint toolbar"><button class="p" onclick="window.print()">🖨 列印 / 存 PDF</button><button class="s" onclick="returnQuotePreview()">'+(S.printOrigin==='editor'?'返回編輯':'返回案件')+'</button></div>'+
-  '<div class="noprint quote-preview-controls"><button class="s" type="button" aria-pressed="'+(S.printWithFee!==false)+'" onclick="togglePrintFee()">加收 '+bhRound(baseRate*100,2)+'% 設計監工費：'+(S.printWithFee===false?'關閉':'開啟')+'</button><span class="preview-total">未稅總計 NT$ '+money(r.total)+'</span><span class="muted">費用開關僅套用本次預覽與列印。'+(S.printOrigin==='editor'?'目前為未儲存內容，返回編輯後可儲存。':'')+'</span></div><div class="quote-paper"><article class="pq qdoc'+(S.printTrade?' qdoc-single':'')+'">'+
+  var h='<div class="noprint toolbar"><button class="p" onclick="extraPrint()">🖨 列印 / 存 PDF</button><button class="s" onclick="returnQuotePreview()">'+(S.printOrigin==='editor'?'返回編輯':'返回案件')+'</button></div>'+
+  '<div class="noprint quote-preview-controls">'+(typeof extraPrintControls==='function'?extraPrintControls():'')+'<button class="s" type="button" aria-pressed="'+(S.printWithFee!==false)+'" onclick="togglePrintFee()">加收 '+bhRound(baseRate*100,2)+'% 設計監工費：'+(S.printWithFee===false?'關閉':'開啟')+'</button><span class="preview-total">未稅總計 NT$ '+money(r.total)+'</span><span class="muted">費用開關僅套用本次預覽與列印。'+(S.printOrigin==='editor'?'目前為未儲存內容，返回編輯後可儲存。':'')+'</span></div><div class="quote-paper"><article class="pq qdoc'+(S.printTrade?' qdoc-single':'')+'">'+
   '<div class="quote-brand"><div><div class="quote-company">'+company+'</div><h2>室內裝修工程報價單</h2><div class="quote-subtitle">'+esc(S.printTrade?S.printTrade+'報價單':'工程預算總表')+'</div></div><img class="plogo" src="'+BH_LOGO+'" alt="蜂宅 BEE HOME"></div>'+
   '<div class="quote-project">案件名稱：'+esc(project)+'</div><div class="quote-meta"><div>業主姓名：'+esc(c['姓名'])+'</div><div>報價日期：'+esc(q['日期'])+'</div><div class="wide">工程地址：'+esc(siteAddr(k,c))+'</div><div class="wide">廠商：'+company+' '+contact+'</div></div>'+
   (S.printTrade?details:'')+
@@ -1125,8 +1125,8 @@ function vPrint(){
   '<ol><li>以上報價含施工運費，未含營業稅；含稅另計，未列項目及追加工程另行計價。</li><li>本報價單經雙方同意簽約後，依下列期別付款。</li><li>貨款未付清前屬'+company+'所有。</li><li>簽約生效後，工程限於六個月內執行；有效期後開工須重新報價。</li></ol>'+
   '<div class="quote-payments">'+pay.map(function(p){return '<div>'+esc(p.name)+' '+p.pct+'%<b>NT$ '+money(p.amount)+'</b></div>'}).join('')+'</div><div>報價有效期限：'+(validUntil?esc(validUntil)+'（報價日起一個月）':'請確認報價日期')+'</div></section>'+
   '<div class="quote-signatures"><div>業主簽認：<br><br>日期：</div><div>工程承攬：'+company+'<br>承辦人：'+contact+'<br>日期：</div></div><div class="quote-foot">'+company+'　｜　室內裝修工程報價</div>'+
-  (S.printTrade?'':'<div class="pb"></div>'+details)+'</article></div>';
-  $('#app').innerHTML=h;
+  (S.printTrade?'':'<div class="pb"></div>'+details)+'<div id="quoteMaterialAttachment"></div></article></div><div class="noprint muted" id="quoteMaterialStatus" role="status"></div>';
+  $('#app').innerHTML=h;if(typeof extraRenderPrint==='function')extraRenderPrint();
 }
 // ---- 工期表 ----
 function scheds(id){return (D.schedules||[]).filter(function(s){return s['案件ID']===id}).sort(function(a,b){return b['版本']-a['版本']})}
