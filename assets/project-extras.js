@@ -139,25 +139,25 @@ function vExtras(){
 function extraReload(){if(extraBusy())return;var id=S.caseId;if(S.extraForm&&!confirm('重新讀取會捨棄目前表單，確定繼續？'))return;S.extraForm=null;extraLoad(id,true).catch(function(){}).finally(function(){if(S.view==='extras'&&S.caseId===id)vExtras()})}
 function extraCaseButtons(){return '<button class="s" onclick="openExtras(\'costs\')">成本／已匯款</button><button class="s" onclick="openExtras(\'materials\')">材料圖片確認</button>'}
 function extraPrintControls(){return '<label class="extra-print-option"><input type="checkbox" id="includeMaterials"'+(S.printMaterials!==false?' checked':'')+' onchange="S.printMaterials=this.checked;extraRenderPrint()">附上目前選材圖片</label>'}
-function extraMaterialPrintHtml(materials,trade){
-  var selected=materials.filter(function(m){return !trade||m.trade===trade});if(!selected.length)return '';
+function extraMaterialPrintHtml(materials,trade,trades){
+  var selected=materials.filter(function(m){return trades?trades.has(m.trade):!trade||m.trade===trade});if(!selected.length)return '';
   return '<section class="quote-materials"><h3>材料圖片確認附件</h3><p>本附件為案件目前選材，對應上列工程項目；圖片色澤以實品樣本為準。</p><div class="quote-material-grid">'+selected.map(function(m,i){return '<figure><img src="'+esc(m.image)+'" alt="'+esc(m.item)+'"><figcaption><b>'+(i+1)+'. '+esc(m.trade)+'／'+esc(m.item)+'</b><div>'+esc([m.brand,m.model,m.color].filter(Boolean).join('／'))+'</div><div>確認狀態：'+esc(m.status)+(m.confirmedDate?'　日期：'+esc(m.confirmedDate):'')+'</div><p>'+esc(quotePublicSpec(m.note))+'</p></figcaption></figure>'}).join('')+'</div><div class="material-sign">業主選材確認：________________　日期：________________</div></section>';
 }
 function extraRenderPrint(){
   var box=document.getElementById('quoteMaterialAttachment'),status=document.getElementById('quoteMaterialStatus');if(!box||!status)return;
   if(S.printMaterials===false){box.innerHTML='';status.textContent='本次不附材料圖片';return}
-  var id=S.caseId,trade=S.printTrade,view=S.view;status.textContent='正在讀取材料圖片…';
-  return extraLoad(id).then(function(x){if(S.view!==view||view!=='print'||S.caseId!==id||S.printMaterials===false)return;
-    var publicMaterials=x.data.materials;box.innerHTML=extraMaterialPrintHtml(publicMaterials,trade);status.textContent=x.dirty?'附件含此分頁尚未儲存的選材，請先返回案件儲存。':box.innerHTML?'已附上此案件目前選材圖片':'此工程尚未設定材料圖片';
+  var id=S.caseId,trade=S.printTrade,trades=S.printTrades,view=S.view;status.textContent='正在讀取材料圖片…';
+  return extraLoad(id).then(function(x){if(S.view!==view||view!=='print'||S.caseId!==id||S.printTrades!==trades||S.printTrade!==trade||S.printMaterials===false)return;
+    var publicMaterials=x.data.materials;box.innerHTML=extraMaterialPrintHtml(publicMaterials,trade,trades);status.textContent=x.dirty?'附件含此分頁尚未儲存的選材，請先返回案件儲存。':box.innerHTML?'已附上此案件目前選材圖片':'此工程尚未設定材料圖片';
   }).catch(function(e){if(S.view==='print'&&S.caseId===id)status.textContent='材料圖片讀取失敗：'+(e.message||e)+'。可重試，或取消附圖後列印。'});
 }
 async function extraPrint(){
-  if(S.printingExtras)return;var id=S.caseId,quote=S.qid,trade=S.printTrade;S.printingExtras=true;
+  if(S.printingExtras)return;var id=S.caseId,quote=S.qid,trade=S.printTrade,trades=S.printTrades;S.printingExtras=true;
   try{
     if(S.printMaterials!==false){var x=await extraLoad(S.caseId);if(x.dirty)throw Error('材料尚未儲存，請先到材料圖片確認頁儲存到雲端');await extraRenderPrint();}
     var images=Array.from(document.querySelectorAll('.qdoc img'));
     await Promise.all(images.map(function(img){if(img.complete)return img.naturalWidth?Promise.resolve():Promise.reject(Error('報價圖片載入失敗'));return new Promise(function(resolve,reject){var timer=setTimeout(function(){reject(Error('圖片載入逾時，請重試'))},15000);img.addEventListener('load',function(){clearTimeout(timer);resolve()},{once:true});img.addEventListener('error',function(){clearTimeout(timer);reject(Error('圖片載入失敗，請重試'))},{once:true})})}));
-    if(S.view==='print'&&S.caseId===id&&S.qid===quote&&S.printTrade===trade)window.print();
+    if(S.view==='print'&&S.caseId===id&&S.qid===quote&&S.printTrade===trade&&S.printTrades===trades)window.print();
   }catch(e){alert(e.message||e)}finally{S.printingExtras=false}
 }
 window.addEventListener('beforeunload',function(e){var x=S.extras;if(x&&x.scope===extraScope()&&(x.dirty||x.saving||x.uploading||S.extraForm)){e.preventDefault();e.returnValue=''}});

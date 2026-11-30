@@ -66,7 +66,16 @@ const settle=()=>new Promise(resolve=>setImmediate(resolve));
  ctx.D.settings['匯款帳戶']='請自行填寫';ctx.vPrint();assert(!elements.get('#app').innerHTML.includes('交易匯款帳戶：'));
  ctx.D.settings['匯款帳戶']=null;ctx.vPrint();assert(!elements.get('#app').innerHTML.includes('交易匯款帳戶：'));
  ctx.D.settings['匯款帳戶']=1234567890;
+ ctx.S.quoteCache['DEMO-Q2'].push({...protection[0]});
+ ctx.S.view='case';
+ await ctx.openPrint('DEMO-Q2','',null,['木作工程','保護工程']);
+ printed=elements.get('#app').innerHTML;
+ assert(printed.includes('勾選工程報價總單'));assert(printed.includes('共用名稱'));assert(printed.includes('公共區域地坪保護'));assert(!printed.includes('水電工程'));
+ const selectedTotal=ctx.bhCalcQuote(ctx.S.pl.map(l=>({category:l['工程類別'],qty:l['換算數量'],price:l['報價單價']})),0.05);
+ assert(printed.includes('未稅總計 NT$ '+ctx.money(selectedTotal.total)));
+ ctx.togglePrintFee();assert(elements.get('#app').innerHTML.includes('未稅總計 NT$ '+ctx.money(selectedTotal.subtotal)));
  await ctx.openPrint('DEMO-Q2');ctx.vPrint();printed=elements.get('#app').innerHTML;
+ assert.equal(ctx.S.printTrades,null);
  assert(printed.includes('水電工程'));assert(printed.includes('木作工程'));assert.equal(ctx.S.printTrade,'');
  // Legacy/custom and zero-price trades remain printable.
  ctx.S.pl=[{'工程類別':'自訂工程','項目':'免費項目','換算數量':1,'報價單價':0,'小計':0}];ctx.vPrint();assert(elements.get('#app').innerHTML.includes('自訂工程'));
