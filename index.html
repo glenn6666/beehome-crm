@@ -406,7 +406,7 @@ body:has(.qdoc) main{page:auto;padding:0;margin:0;max-width:none}
 .qdoc-single .quote-signatures{margin-top:16px;gap:24px}.qdoc-single .quote-signatures div{padding-top:6px}
 .qdoc-single .quote-foot{margin-top:10px;padding-top:5px;font-size:9px}
 }
-</style><link rel="stylesheet" href="assets/project-extras.css?v=materials-pagination-1"><link rel="stylesheet" href="assets/workspace-ui.css?v=workspace-1"></head><body>
+</style><link rel="stylesheet" href="assets/project-extras.css?v=materials-pagination-1"><link rel="stylesheet" href="assets/workspace-ui.css?v=new-trade-2"></head><body>
 <header><b class="brand"><img id="hdLogo" alt="蜂宅 BEE HOME"> <span>CRM・報價</span></b>
 <nav class="nav"><button type="button" data-v="list">案件總覽</button><button type="button" data-v="prices">單價庫</button></nav>
 <button type="button" class="p hd-add" onclick="newCustomer()">＋新增客戶</button></header>
@@ -929,7 +929,7 @@ function vCase(){
     [['地址'],['坪數'],['屋況'],['風格'],['負責人']].map(function(f){return '<div class="kv"><label>'+(f[0]==='地址'?'施工地址':f[0])+'</label><div class="val">'+esc(f[0]==='地址'?siteAddr(k,c):k[f[0]])+'</div></div>'}).join('')+
     '<div class="kv"><label>合約總價</label><div class="val amt">$'+money(k['合約總價'])+'</div></div></div><div class="stage-wrap"><label>階段</label><div class="stepper">'+BH.STAGES.map(function(s){return '<button type="button" class="'+(k['階段']===s?'on':'')+'" onclick="setStage(\''+s+'\')">'+s+'</button>'}).join('')+'</div></div></div>';
   h+='<nav class="workspace-case-nav" aria-label="案件區段"><button onclick="uiCaseJump(\'caseQuotes\')">工程報價</button><button onclick="uiCaseJump(\'casePayments\')">收款紀錄</button><button onclick="uiCaseJump(\'caseDocuments\')">工期與文件</button><button onclick="uiCaseJump(\'caseHistory\')">報價歷史</button></nav>';
-  h+='<div class="card" id="caseQuotes"><div class="card-hd"><h3>各工程報價</h3></div><p class="muted">選擇工程，獨立新增、修改或列印。修改後會保留其他工程，並留下整案歷史版本。</p>'+uiTradeTools()+'<div id="tradeQuotes" aria-live="polite">讀取工程報價中…</div></div>';
+  h+='<div class="card" id="caseQuotes"><div class="card-hd"><h3>各工程報價</h3><div class="acts"><button type="button" class="p new-trade-button" onclick="openNewTrade()">＋新增工程</button></div></div><div id="newTradePanel" hidden></div><p class="muted">新增工程請按右上「＋新增工程」。下方工程可獨立修改或列印，並保留整案歷史版本。</p>'+uiTradeTools()+'<div id="tradeQuotes" aria-live="polite">讀取工程報價中…</div></div>';
   h+='<details class="card" id="caseHistory"><summary>整案報價歷史（'+qs.length+' 版）</summary><div class="scroll"><table><tr><th>版本</th><th>日期</th><th class="num">總價</th><th class="num">毛利率</th><th>狀態</th><th class="hide-m">變更說明</th><th></th></tr>'+
     qs.map(function(q){return '<tr><td>V'+q['版本']+'</td><td>'+q['日期']+'</td><td class="num">'+money(q['總價'])+'</td><td class="num">'+(q['成本']?q['毛利率%']+'%':'<span class="muted">缺成本</span>')+'</td><td><select onchange="qStatus(\''+q['報價ID']+'\',this.value)">'+['草稿','已送出','已簽約','作廢'].map(function(s){return '<option'+(s===q['狀態']?' selected':'')+'>'+s+'</option>'}).join('')+'</select></td><td class="hide-m">'+esc(q['變更說明'])+'</td><td style="white-space:nowrap"><button class="s" onclick="openPrint(\''+q['報價ID']+'\',\'\',this)">整案報價單</button></td></tr>'}).join('')+'</table></div>'+(qs.length?'':'<p class="muted">還沒有報價。</p>')+'</details>';
   var ps=pays(k['案件ID']);
@@ -971,6 +971,27 @@ function tradeLines(id,quiet){
 function quoteButton(button,text){if(!button)return function(){};var original=button.textContent;button.disabled=true;button.textContent=text;button.setAttribute('aria-busy','true');return function(){button.disabled=false;button.textContent=original;button.removeAttribute('aria-busy')}}
 function tradeCats(ls){return BH.CATEGORIES.concat(ls.map(function(l){return l['工程類別']})).filter(function(c,i,a){return c&&a.indexOf(c)===i})}
 function tradeFingerprint(ls,cat){return JSON.stringify(ls.filter(function(l){return l['工程類別']===cat}).map(function(l){return ['工程類別','項目','尺寸cm','換算數量','單位','成本價','報價單價','廠商','備註'].map(function(f){return String(l[f]==null?'':l[f])})}))}
+function openNewTrade(){
+  var panel=$('#newTradePanel');if(!panel)return;
+  if(!panel.hidden){$('#newTradeName').focus();return}
+  var q=latestTradeQuote(D,S.caseId),ls=q&&(S.quoteCache||{})[q['報價ID']]||[];
+  panel.innerHTML='<form id="newTradeForm" class="new-trade-form"><div><label for="newTradeName">工程名稱</label><input id="newTradeName" list="newTradeSuggestions" maxlength="100" required placeholder="例如：窗簾工程、鋁窗工程、追加工程"><datalist id="newTradeSuggestions">'+tradeCats(ls).map(function(c){return '<option value="'+esc(c)+'"></option>'}).join('')+'</datalist><p class="muted">可自行輸入名稱，下一步填寫工程報價明細；儲存報價後才會正式建立。</p><p id="newTradeError" class="bad" role="alert"></p></div><div class="row"><button class="p" id="newTradeSubmit" type="submit">建立並編輯報價</button><button class="s" type="button" id="newTradeCancel">取消</button></div></form>';
+  panel.hidden=false;screenIsForm=true;screenRevision++;
+  $('#newTradeCancel').onclick=function(){panel.hidden=true;panel.innerHTML='';screenIsForm=false};
+  $('#newTradeForm').onsubmit=createNewTrade;$('#newTradeName').focus();
+}
+async function createNewTrade(event){
+  event.preventDefault();var button=$('#newTradeSubmit');if(button.disabled)return;
+  var name=$('#newTradeName').value.trim(),error=$('#newTradeError'),id=S.caseId,panel=$('#newTradePanel');
+  if(!name){error.textContent='請輸入工程名稱';return}
+  var done=quoteButton(button,'準備工程明細…');
+  try{
+    var q=latestTradeQuote(D,id),ls=q?await tradeLines(q['報價ID']):[];
+    if(S.caseId!==id||S.view!=='case'||$('#newTradePanel')!==panel||panel.hidden)return;
+    if(ls.some(function(l){return l['工程類別']===name})){error.textContent='「'+name+'」已有報價，請使用下方的「修改報價」，或輸入不同工程名稱。';return}
+    await openEditor(q&&q['報價ID'],name);
+  }catch(e){if(!e.auth)error.textContent=e.message||'無法開啟工程，請再試一次'}finally{done()}
+}
 function openTradeRename(cat,button){
   if(button.disabled)return;
   var form=document.createElement('form');form.className='card';
