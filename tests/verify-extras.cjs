@@ -26,6 +26,13 @@ bad=clone(withPhoto);bad.costs[0].image='data:image/svg+xml;base64,PHN2Zz4=';ass
 let large=clone(record);large.materials[0].image='data:image/jpeg;base64,'+'A'.repeat(90000);r=backend.saveProjectExtras('CASE-A',1,'request-large-image',large);assert.equal(r.revision,2);assert.deepEqual(clone(backend.getProjectExtras('CASE-A').data),large);
 assert(tables['工程附加資料'].rows.slice(1).every(r=>r[2].startsWith('~')&&r[2].length<=35001));
 failIndex=true;assert.throws(()=>backend.saveProjectExtras('CASE-A',2,'request-failed-commit',record),/commit failure/);failIndex=false;assert.equal(backend.getProjectExtras('CASE-A').revision,2);assert(!locked,'lock releases after failure');
+vm.runInContext(fs.readFileSync(__dirname+'/../backend/TradeVisibility.gs','utf8'),backend);
+assert.deepEqual(clone(backend.getTradeVisibility('CASE-A')),[]);
+assert.deepEqual(clone(backend.setTradeHidden('CASE-A','木作工程',true)),['木作工程']);
+assert.deepEqual(clone(backend.setTradeHidden('CASE-A','木作工程',true)),['木作工程'],'hide retry does not duplicate');
+assert.deepEqual(clone(backend.getTradeVisibility('CASE-B')),[],'visibility is isolated per case');
+assert.deepEqual(clone(backend.setTradeHidden('CASE-A','木作工程',false)),[],'unhide restores visibility');assert(!locked);
+assert.throws(()=>backend.setTradeHidden('unknown','木作工程',true),/案件不存在/);
 // Frontend exercises real async load/save and print isolation with a fake API.
 const elements=new Map();function el(){return {value:'',innerHTML:'',textContent:'',style:{},classList:{toggle(){}},querySelectorAll(){return []},setAttribute(){},scrollIntoView(){}}}
 let token='fixture-token',calls=0,fail=false;const ctx={console,crypto,Blob,URL,setTimeout,clearTimeout,window:{scrollTo(){},addEventListener(){},print(){ctx.prints++}},prints:0,document:{querySelector:s=>{if(!elements.has(s))elements.set(s,el());return elements.get(s)},querySelectorAll:()=>[],getElementById:id=>{if(!elements.has('#'+id))elements.set('#'+id,el());return elements.get('#'+id)}},localStorage:{getItem:()=>token},alert:m=>ctx.alerts.push(m),alerts:[],confirm:()=>true};

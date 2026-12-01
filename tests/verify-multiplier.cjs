@@ -10,6 +10,8 @@ const flush=()=>new Promise(r=>setImmediate(r));
 (async()=>{
  await ctx.openEditor('DEMO-Q1','木作工程');assert.equal(ctx.S.lines[0].multiplier,ctx.quotePriceMultiplier(ctx.S.lines[0].cost,ctx.S.lines[0].price));
  assert(elements.get('#app').innerHTML.includes('<th>報價乘數</th>'));
+ assert(elements.get('#app').innerHTML.includes('<th>規格</th>'));assert(!elements.get('#app').innerHTML.includes('<th>寬cm</th>'));
+ const originalQty=ctx.S.lines[0].qty;ctx.upd(0,'spec','150×110cm／霧面白 W-01',1);assert.equal(ctx.S.lines[0].qty,originalQty,'free-form specifications do not change quantities');
  let line=ctx.S.lines[0];line.cost=15000;line.qty=1;line.multiplier='1.2';line.price=18000;
  ctx.upd(0,'multiplier','1.3',1);assert.equal(line.price,19500);assert.equal(elements.get('#s0').textContent,'19,500');
  ctx.upd(0,'cost','16000',1);assert.equal(line.price,20800,'cost changes use the current multiplier');
@@ -22,7 +24,7 @@ const flush=()=>new Promise(r=>setImmediate(r));
  ctx.upd(0,'multiplier','0',1);assert.equal(line.price,0,'zero multiplier is a valid free item');
  ctx.upd(0,'multiplier','1.3',1);ctx.previewTrade();let printed=elements.get('#app').innerHTML;assert(printed.includes('19,500'));assert(!printed.includes('報價乘數'));assert(!printed.includes('成本價'));assert(!printed.includes('multiplier'));
  ctx.returnQuotePreview();assert.equal(ctx.S.lines[0].multiplier,'1.3');assert.equal(ctx.S.lines[0].price,19500);
- ctx.saveQ();await flush();await flush();assert(saved);let stored=saved[1].find(l=>l['工程類別']==='木作工程');assert.equal(stored['報價單價'],19500);assert.equal(stored['成本價'],'15000');assert(!Object.keys(stored).some(k=>/乘數|multiplier/.test(k)),'persist prices without adding unsupported backend fields');
+ ctx.saveQ();await flush();await flush();assert(saved);let stored=saved[1].find(l=>l['工程類別']==='木作工程');assert.equal(stored['報價單價'],19500);assert.equal(stored['成本價'],'15000');assert.equal(stored['尺寸cm'],'150×110cm／霧面白 W-01');assert(!Object.keys(stored).some(k=>/乘數|multiplier/.test(k)),'persist prices without adding unsupported backend fields');
  ctx.S.view='case';await ctx.openEditor('MULT-Q','木作工程');assert.equal(ctx.S.lines[0].multiplier,'1.3','reopen reconstructs multiplier from saved cost and price');assert.equal(ctx.S.lines[0].price,19500);
  assert.equal(ctx.quotePriceMultiplier('',100),'');assert.equal(ctx.quotePriceMultiplier(0,100),'');assert.equal(ctx.quotePriceMultiplier('15,000','18,000'),'1.2');
  console.log('PASS: per-item multiplier, live cost/price/quantity recalculation, manual override, invalid-input guards, whole-dollar rounding, save/reopen, draft retention and customer-print privacy');
