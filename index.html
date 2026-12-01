@@ -355,13 +355,13 @@ details.card>summary{cursor:pointer;font-weight:700;padding:4px 0}details[open].
 .trade-editor .ed,.trade-editor .ed tbody{display:block}
 .trade-editor .ed tr{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 0;border-bottom:2px solid #e7e2d7}
 .trade-editor .ed td{display:block;border:0;padding:0;min-width:0;text-align:left}
-.trade-editor .ed td:first-child,.trade-editor .ed td:nth-child(10){grid-column:1/-1}
+.trade-editor .ed td:first-child,.trade-editor .ed td:nth-child(11){grid-column:1/-1}
 .trade-editor .ed td:before{display:block;color:#625b50;font-size:14px;margin-bottom:3px;content:'項目'}
 .trade-editor .ed td:nth-child(2):before{content:'寬 cm'}.trade-editor .ed td:nth-child(3):before{content:'高／深 cm'}
 .trade-editor .ed td:nth-child(4):before{content:'數量'}.trade-editor .ed td:nth-child(5):before{content:'單位'}
-.trade-editor .ed td:nth-child(6):before{content:'成本價'}.trade-editor .ed td:nth-child(7):before{content:'報價單價'}
-.trade-editor .ed td:nth-child(8):before{content:'小計'}.trade-editor .ed td:nth-child(9):before{content:'廠商'}
-.trade-editor .ed td:nth-child(10):before{content:'備註'}.trade-editor .ed td:last-child:before{content:none}
+.trade-editor .ed td:nth-child(6):before{content:'成本價'}.trade-editor .ed td:nth-child(7):before{content:'報價乘數'}
+.trade-editor .ed td:nth-child(8):before{content:'報價單價'}.trade-editor .ed td:nth-child(9):before{content:'小計'}
+.trade-editor .ed td:nth-child(10):before{content:'廠商'}.trade-editor .ed td:nth-child(11):before{content:'備註'}.trade-editor .ed td:last-child:before{content:none}
 .card.trade-editor .scroll table.ed td input[style]{width:100%!important;min-width:0!important;padding:9px;font-size:16px}
 }
 }
@@ -1031,21 +1031,31 @@ function openEditor(fromId,cat,button){
     if(S.caseId!==id||S.view!=='case')return;
     S.tradeCat=cat||BH.CATEGORIES[0];S.baseTrade=tradeFingerprint(ls,S.tradeCat);S.fromId=fromId||'';S.savingQuote=false;S.editorNote='';S.tradePrintWithFee=true;
     S.lines=ls.filter(function(l){return l['工程類別']===S.tradeCat}).map(function(l){var sz=String(l['尺寸cm']||'').replace('cm','').split('×');
-      return {cat:S.tradeCat,item:l['項目'],w:sz[0]||'',h:sz[1]||'',qty:l['換算數量'],unit:l['單位'],cost:l['成本價'],price:l['報價單價'],sup:l['廠商'],note:l['備註']}});S.view='editor';render();
+      return {cat:S.tradeCat,item:l['項目'],w:sz[0]||'',h:sz[1]||'',qty:l['換算數量'],unit:l['單位'],cost:l['成本價'],multiplier:quotePriceMultiplier(l['成本價'],l['報價單價']),price:l['報價單價'],sup:l['廠商'],note:l['備註']}});S.view='editor';render();
   }).catch(function(e){if(!e.auth)syncState('無法開啟報價：'+(e.message||e)+'，可再次點選重試。',true,false)}).finally(done);
 }
 function vEditor(){
   var k=kase(S.caseId);
   var h='<div class="card trade-editor"><div class="card-hd"><h3>'+esc(S.tradeCat)+'・報價編輯</h3><span>'+esc(cust(k['客戶ID'])['姓名'])+' '+esc(k['案件ID'])+'</span><div class="acts"><button class="p" onclick="previewTrade()">預覽／列印此工程</button></div></div><p class="muted">只編輯此工程；儲存時其他工程內容會保留。輸入寬（cm），單位是 坪／才／m² 時再填高或深，數量自動換算；個／組／式請直接填數量。成本價空白時毛利不準。</p>'+
   '<datalist id="items'+BH.CATEGORIES.indexOf(S.tradeCat)+'">'+D.prices.filter(function(p){return p['工程類別']===S.tradeCat}).map(function(p){return '<option value="'+esc(p['項目'])+'">$'+p['報價單價']+'/'+p['單位']+'</option>'}).join('')+'</datalist>'+
-  '<div class="scroll"><table class="ed"><thead><tr><th>項目</th><th>寬cm</th><th>高/深cm</th><th>數量</th><th>單位</th><th>成本價</th><th>報價單價</th><th class="num">小計</th><th>廠商</th><th>備註</th><th></th></tr></thead><tbody id="lines"></tbody></table></div>'+
+  '<p class="muted">報價單價＝成本價 × 報價乘數（四捨五入至元）。乘數可填 1.2、1.35 等；也可直接修改報價單價。乘數僅供內部計算，不列入客戶報價單。</p>'+
+  '<div class="scroll"><table class="ed"><thead><tr><th>項目</th><th>寬cm</th><th>高/深cm</th><th>數量</th><th>單位</th><th>成本價</th><th>報價乘數</th><th>報價單價</th><th class="num">小計</th><th>廠商</th><th>備註</th><th></th></tr></thead><tbody id="lines"></tbody></table></div>'+
   '<br><div class="row"><button class="s" onclick="addLine()">＋加一列</button></div></div>'+
   '<div class="card"><div class="card-hd"><h3>儲存'+esc(S.tradeCat)+'</h3></div><div class="grid"><div class="kv"><label for="qnote">本次工程變更說明</label><input id="qnote" value="'+esc(S.editorNote||'')+'" oninput="S.editorNote=this.value" placeholder="例：調整數量、單價或施工項目"></div></div><p class="muted">儲存後建立整案草稿版本，原有已送出／已簽約報價保留在歷史紀錄。</p><div class="row acts"><button class="p" id="saveQuoteBtn" onclick="saveQ()">儲存此工程</button><button class="s" onclick="leaveTradeEditor()">返回工程清單</button></div></div>'+
   '<div class="sum" id="sum"></div>';
   $('#app').innerHTML=h; if(!S.lines.length) addLine(); else drawLines();
 }
 function leaveTradeEditor(){if(S.savingQuote)return;if(!confirm('返回工程清單？尚未儲存的修改將不會保留。'))return;S.view='case';render()}
-function addLine(){S.lines.push({cat:S.tradeCat,item:'',w:'',h:'',qty:'',unit:'',cost:'',price:'',sup:'',note:''});drawLines()}
+function quoteFiniteAmount(value){var s=String(value==null?'':value).replace(/,/g,'').trim(),n=Number(s);return s!==''&&Number.isFinite(n)&&n>=0?n:null}
+function quotePriceMultiplier(cost,price){var c=quoteFiniteAmount(cost),p=quoteFiniteAmount(price);return c!==null&&c>0&&p!==null?String(bhRound(p/c,8)):''}
+function quoteMultiplierError(l){
+  if(l.multiplier==null||String(l.multiplier).trim()==='')return '';
+  if(quoteFiniteAmount(l.multiplier)===null)return '報價乘數請填 0 或正數';
+  var cost=quoteFiniteAmount(l.cost);if(cost===null||cost<=0)return '使用報價乘數時，請先填寫大於 0 的成本價';
+  if(!Number.isFinite(cost*quoteFiniteAmount(l.multiplier)))return '成本價與乘數過大，請調整';return '';
+}
+function quoteMultiplierValidity(i){var e=document.querySelector('[aria-label="報價乘數 '+(i+1)+'"]');if(e&&e.setCustomValidity)e.setCustomValidity(quoteMultiplierError(S.lines[i]))}
+function addLine(){S.lines.push({cat:S.tradeCat,item:'',w:'',h:'',qty:'',unit:'',cost:'',multiplier:'',price:'',sup:'',note:''});drawLines()}
 function drawLines(){
   $('#lines').innerHTML=S.lines.map(function(l,i){
     var auto=bhConvert(l.unit,l.w,l.h)!==null;
@@ -1054,17 +1064,20 @@ function drawLines(){
     ['w','h'].map(function(f){return '<td><input aria-label="'+(f==='w'?'寬cm':'高或深cm')+' '+(i+1)+'" inputmode="decimal" style="width:70px" value="'+esc(l[f])+'" oninput="upd('+i+',\''+f+'\',this.value,1)"></td>'}).join('')+
     '<td><input aria-label="數量 '+(i+1)+'" inputmode="decimal" id="q'+i+'" style="width:70px'+(auto&&l.w?';background:#fffbe6':'')+'" value="'+esc(l.qty)+'" oninput="upd('+i+',\'qty\',this.value,1)"></td>'+
     '<td><input aria-label="單位 '+(i+1)+'" style="width:50px" value="'+esc(l.unit)+'" oninput="upd('+i+',\'unit\',this.value,1)"></td>'+
-    ['cost','price'].map(function(f){return '<td><input aria-label="'+(f==='cost'?'成本價':'報價單價')+' '+(i+1)+'" inputmode="decimal" style="width:80px" value="'+esc(l[f])+'" oninput="upd('+i+',\''+f+'\',this.value,1)"></td>'}).join('')+
+    ['cost','multiplier','price'].map(function(f){return '<td><input aria-label="'+(f==='cost'?'成本價':f==='multiplier'?'報價乘數':'報價單價')+' '+(i+1)+'"'+(f==='multiplier'?' type="number" min="0" step="any" placeholder="例 1.2"':'')+' inputmode="decimal" style="width:80px" value="'+esc(l[f])+'" oninput="upd('+i+',\''+f+'\',this.value,1)"></td>'}).join('')+
     '<td class="num" id="s'+i+'">'+money(bhNum(l.qty)*bhNum(l.price))+'</td>'+
     '<td><input aria-label="廠商 '+(i+1)+'" style="width:80px" value="'+esc(l.sup)+'" oninput="upd('+i+',\'sup\',this.value,1)"></td><td><input aria-label="備註 '+(i+1)+'" style="width:100px" value="'+esc(l.note)+'" oninput="upd('+i+',\'note\',this.value,1)"></td>'+
     '<td><button class="s" aria-label="刪除項目 '+(i+1)+'" onclick="S.lines.splice('+i+',1);drawLines()">✕</button></td></tr>'}).join('');
   sum();
 }
 function pick(i,name){var l=S.lines[i];l.item=name;var p=D.prices.filter(function(p){return p['項目']===name&&p['工程類別']===S.tradeCat})[0];
-  if(p){l.cat=p['工程類別'];l.unit=p['單位'];l.price=p['報價單價'];l.cost=p['成本價'];if(p['價格來源']==='網路行情待確認')toast('⚠ 此項為網路行情，待確認');}
+  if(p){l.cat=p['工程類別'];l.unit=p['單位'];l.price=p['報價單價'];l.cost=p['成本價'];l.multiplier=quotePriceMultiplier(l.cost,l.price);if(p['價格來源']==='網路行情待確認')toast('⚠ 此項為網路行情，待確認');}
   var c=bhConvert(l.unit,l.w,l.h);if(c!==null&&l.w)l.qty=c;syncLineFields(i);sum()}
-function syncLineFields(i){var l=S.lines[i];[['單位',l.unit],['數量',l.qty],['成本價',l.cost],['報價單價',l.price]].forEach(function(f){var e=document.querySelector('[aria-label="'+f[0]+' '+(i+1)+'"]');if(e)e.value=f[1]==null?'':f[1]});var cell=$('#s'+i);if(cell)cell.textContent=money(bhNum(l.qty)*bhNum(l.price))}
+function syncLineFields(i){var l=S.lines[i];[['單位',l.unit],['數量',l.qty],['成本價',l.cost],['報價乘數',l.multiplier],['報價單價',l.price]].forEach(function(f){var e=document.querySelector('[aria-label="'+f[0]+' '+(i+1)+'"]');if(e)e.value=f[1]==null?'':f[1]});quoteMultiplierValidity(i);var cell=$('#s'+i);if(cell)cell.textContent=money(bhNum(l.qty)*bhNum(l.price))}
 function upd(i,f,v,live){var l=S.lines[i];l[f]=v;
+  if((f==='multiplier'||f==='cost')&&String(l.multiplier==null?'':l.multiplier).trim()!==''&&!quoteMultiplierError(l)){l.price=bhRound(quoteFiniteAmount(l.cost)*quoteFiniteAmount(l.multiplier),0);var pe=document.querySelector('[aria-label="報價單價 '+(i+1)+'"]');if(pe)pe.value=l.price}
+  if(f==='price'){l.multiplier=quotePriceMultiplier(l.cost,l.price);var me=document.querySelector('[aria-label="報價乘數 '+(i+1)+'"]');if(me)me.value=l.multiplier}
+  if(f==='cost'||f==='price'||f==='multiplier')quoteMultiplierValidity(i);
   if(f==='cat'&&l.item&&!D.prices.some(function(p){return p['項目']===l.item&&p['工程類別']===v})){l.item='';l.unit='';l.price='';l.cost='';}
   if(f==='w'||f==='h'||f==='unit'){var c=bhConvert(l.unit,l.w,l.h);if(c!==null&&l.w){l.qty=c;var q=$('#q'+i);if(q)q.value=c}}
   if(f==='cat')drawLines();else{$('#s'+i).textContent=money(bhNum(l.qty)*bhNum(l.price));sum()}}
@@ -1074,6 +1087,7 @@ function saveQ(){
   if(S.savingQuote)return;
   var ls=S.lines.filter(function(l){return String(l.item||'').trim()});
   if(!ls.length)return alert('至少要一個項目');
+  var multiplierError=ls.map(quoteMultiplierError).filter(Boolean)[0];if(multiplierError)return alert(multiplierError);
   if(ls.some(function(l){return !Number.isFinite(Number(String(l.qty).replace(/,/g,'')))||bhNum(l.qty)<=0||String(l.price).trim()===''||!Number.isFinite(Number(String(l.price).replace(/,/g,'')))||bhNum(l.price)<0}))return alert('請填寫有效的數量（大於 0）與單價（0 或正數）');
   var id=S.caseId,cat=S.tradeCat,note=$('#qnote').value,btn=$('#saveQuoteBtn'),savedLines;
   var edited=ls.map(function(l){return{'工程類別':cat,'項目':l.item,'尺寸cm':bhSizeLabel(l.w,l.h),'換算數量':bhNum(l.qty),'單位':l.unit,'成本價':l.cost,'報價單價':bhNum(l.price),'廠商':l.sup,'備註':l.note}});
@@ -1110,6 +1124,7 @@ function previewTrade(){
   if(S.savingQuote)return toast('正在儲存此工程，完成後即可預覽');
   var lines=S.lines.filter(function(l){return String(l.item||'').trim()});
   if(!lines.length)return alert('至少要一個項目才能預覽');
+  var multiplierError=lines.map(quoteMultiplierError).filter(Boolean)[0];if(multiplierError)return alert(multiplierError);
   if(lines.some(function(l){return !Number.isFinite(Number(String(l.qty).replace(/,/g,'')))||bhNum(l.qty)<=0||String(l.price).trim()===''||!Number.isFinite(Number(String(l.price).replace(/,/g,'')))||bhNum(l.price)<0}))return alert('請填寫有效的數量（大於 0）與單價（0 或正數）');
   S.editorNote=$('#qnote').value;S.printOrigin='editor';S.printTrades=null;S.printTrade=S.tradeCat;S.printWithFee=S.tradePrintWithFee!==false;
   S.printQuote={'案件ID':S.caseId,'報價ID':'未儲存預覽','日期':D.today};
