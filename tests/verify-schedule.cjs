@@ -17,3 +17,13 @@ assert.equal(out.result.rows[0].start,'2026-11-26');assert.equal(backend.saved['
 ctx.D.quotes=[];ctx.D.schedules=[{'工期ID':'S1','開工日':'2026-11-26','報價ID':'Q'}];ctx.api=async(fn)=>fn==='getQuoteLines'?[{'工程類別':'冷氣工程'},{'工程類別':'自訂窗簾工程'}]:backend.savedRows.map(r=>({'工程類別':r[2],'天數':r[3],'與上項同時':r[4],'開始':r[5],'結束':r[6],'備註':r[7]}));ctx.render=()=>{};ctx.kase=()=>({});
 ctx.openSched('S1').then(()=>{assert.equal(ctx.S.sv.rows[0].start,'2026-11-26');assert.equal(ctx.S.sv.rows[0].note,'已完成');assert.equal(ctx.schedCalc().rows[1].start,auto.rows[1].start);assert(ctx.schedCategories().includes('自訂窗簾工程'));assert(ctx.schedCategories().includes('冷氣工程'));assert.equal(ctx.schedCategories().filter(x=>x==='保護工程').length,1);console.log('PASS: independent manual dates, completed historical dates, invalid-range guard, weekend dates, server persistence and copy/reopen');}).catch(e=>{console.error(e);process.exitCode=1});
 
+
+const allCats=['保護工程','水電工程','智能家居工程','冷氣工程','窗簾&防霾捲簾工程','藝術塗料(地板)工程','櫥櫃換色工程','代購工程','折扣／折讓','保護工程'];
+const imported=ctx.bhScheduleRowsFromCats(allCats,{});assert.equal(imported.length,8);for(const name of allCats.filter(x=>x!=='折扣／折讓'))assert(imported.some(r=>r.cat===name));
+const phases=[{cat:'水電工程',phase:'配管',days:2,start:'2026-12-10',end:'2026-12-11',note:''},{cat:'水電工程',phase:'設備安裝',days:1,start:'2027-01-08',end:'2027-01-08',note:''}];
+const merged=ctx.schedMergeRows(phases,['水電工程','水電工程','冷氣工程']);assert.equal(merged.length,3);assert.equal(merged[0].start,'2026-12-10');assert.equal(merged[1].phase,'設備安裝');
+const phaseNote=ctx.schedStoredNote({...phases[1],note:'現場確認'});const restored=ctx.schedFromStored({'工程類別':'水電工程','天數':1,'開始':'2027-01-08','結束':'2027-01-08','備註':phaseNote});assert.equal(restored.phase,'設備安裝');assert.equal(restored.note,'現場確認');
+assert.equal(ctx.bhScheduleDates([{days:2}],'2026-12-24','六日',[]).end,'2026-12-28');assert.equal(backend.bhScheduleDates([{days:2}],'2026-12-24','六日',[]).end,'2026-12-28');assert.equal(ctx.bhScheduleDates([{days:2}],'2027-02-03','六日',[]).end,'2027-02-11');
+const cal=ctx.schedCalendarHtml(phases,'2026-12',false);assert(cal.includes('行憲紀念日'));assert(cal.includes('sc-holiday'));assert(cal.includes('sc-weekend'));assert(cal.includes('水電工程・配管'));
+assert(ctx.schedHolidayName('2027-02-09').includes('補假'));assert.equal(ctx.schedHolidayName('2026-12-25'),'行憲紀念日');
+console.log('PASS: all case categories, distinct smart/electrical trades, nonduplicate auto-import, repeat site visits, phase persistence, official holidays and calendar print');
