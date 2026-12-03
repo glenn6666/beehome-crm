@@ -1351,7 +1351,7 @@ function drawSched(){var r=schedCalc();
   $('#ssum').innerHTML='<span>開工 <b>'+r.start+'</b></span><span>完工 <b>'+r.end+'</b></span><span>工作天 <b>'+r.workDays+'</b></span><span>日曆天 <b>'+r.calendarDays+'</b></span>'}
 function mvS(i,d){var a=S.sv.rows,j=i+d;if(j<0||j>=a.length)return;var t=a[i];a[i]=a[j];a[j]=t;drawSched()}
 function schedReadRows(){
-  $('#srows tr').forEach(function(tr,i){var fields=tr.querySelectorAll('input'),r=S.sv.rows[i];if(!r||fields.length<6)return;r.cat=fields[0].value;r.days=fields[1].value;r.par=fields[2].checked;r.start=fields[3].value;r.end=fields[4].value;r.note=fields[5].value});
+  document.querySelectorAll('#srows tr').forEach(function(tr,i){var fields=tr.querySelectorAll('input'),r=S.sv.rows[i];if(!r||fields.length<6)return;r.cat=fields[0].value;r.days=fields[1].value;r.par=fields[2].checked;r.start=fields[3].value;r.end=fields[4].value;r.note=fields[5].value});
 }
 function saveSched(){if(S.sv.saving)return;schedReadRows();if(!S.sv.rows.length)return alert('至少要一個工項');if(!S.sv.start)return alert('請填開工日');
   try{schedCalc()}catch(e){return alert(e.message)}S.sv.saving=true;var btn=$('#saveSchedBtn');if(btn){btn.disabled=true;btn.textContent='正在儲存…'}
