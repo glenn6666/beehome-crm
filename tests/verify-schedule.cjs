@@ -5,6 +5,7 @@ vm.createContext(ctx);vm.runInContext(html.match(/<script>([\s\S]*)<\/script>/)[
 ctx.D={settings:{},holidays:[],schedules:[]};ctx.S={caseId:'CASE',sv:{start:'2026-12-03',qid:'Q',rows:[{cat:'保護工程',days:2},{cat:'拆除工程',days:3},{cat:'泥作工程',days:5}]}};
 const auto=JSON.parse(JSON.stringify(ctx.schedCalc()));
 ctx.schedEdit(0,'start','2026-11-26');ctx.schedEdit(0,'end','2026-11-27');ctx.S.sv.rows[0].note='已完成';
+const priorQuery=ctx.document.querySelectorAll;ctx.document.querySelectorAll=()=>[{querySelectorAll:()=>[{value:'保護工程'},{value:'2'},{checked:false},{value:'2026-11-26'},{value:'2026-11-27'},{value:'已完成'}]}];ctx.S.sv.rows[0].note='';ctx.schedReadRows();assert.equal(ctx.S.sv.rows[0].note,'已完成','save captures an edited field even before change/blur');ctx.document.querySelectorAll=priorQuery;
 let r=ctx.schedCalc();assert.equal(r.rows[0].start,'2026-11-26');assert.equal(r.rows[0].end,'2026-11-27');assert.equal(r.rows[0].days,2);assert.equal(r.start,'2026-11-26');assert.equal(r.rows[1].start,auto.rows[1].start,'other trades must not move');assert.equal(r.rows[2].end,auto.rows[2].end);
 ctx.schedEdit(0,'end','2026-11-25');assert.equal(ctx.alerts.length,1);assert.equal(ctx.schedCalc().rows[0].end,'2026-11-27');
 assert.throws(()=>ctx.bhScheduleDates([{days:1,start:'2026-02-30'}],'2026-12-03','六日',[]),/有效/);
