@@ -433,6 +433,15 @@ body:has(.qdoc) main{page:auto;padding:0;margin:0;max-width:none}
 .sc-signatures{display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:18px;break-inside:avoid;font-size:12px;color:#22384b}.sc-sign-line{display:flex;align-items:flex-end;gap:4px;min-height:30px}.sc-sign-line>span:first-child{white-space:nowrap}.sc-sign-blank{flex:1;min-width:40px;height:25px;border-bottom:1px solid #75818c}.sc-signatures p{margin:8px 0 0;font-size:11px}@media print{.calendar-print .sc-signatures{flex:0 0 10mm;margin-top:3mm;gap:12mm;font-size:10px}.calendar-print .sc-sign-line{min-height:8mm}.calendar-print .sc-sign-blank{height:7mm}.calendar-print .sc-signatures p{margin:2mm 0 0;font-size:9px}}
 .sched-deleted{margin:14px 0;padding:12px;border:1px solid #dbe3eb;border-radius:8px}.sched-deleted summary{cursor:pointer;font-size:13px;color:#52677b}.sched-deleted table{margin-top:10px}
 .quote-negotiation{max-width:800px;margin:0 auto 16px;padding:16px;background:#fff8df;border:1px solid #e2c66e;border-radius:10px;display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}.quote-negotiation>div{flex:1 1 200px}.quote-negotiation label{color:#604c12;font-weight:700;margin-bottom:7px}.quote-negotiation input{font-size:22px;font-weight:700}.quote-negotiation p{flex:1 1 100%;font-size:12px;line-height:1.7;margin:0;color:#665c3b}.quote-negotiation button{min-height:43px}.quote-preview-controls .preview-total{font-size:26px}.qdoc .quote-totals .quote-final-total th{font-size:17px}.qdoc .quote-totals .quote-final-total td,.qdoc.qdoc-single .quote-totals .quote-final-total td{font-size:28px;font-weight:800;white-space:nowrap;line-height:1.3}.qdoc .quote-totals:has(.quote-final-total){width:390px;max-width:100%}@media print{.qdoc .quote-totals .quote-final-total th,.qdoc.qdoc-single .quote-totals .quote-final-total th{font-size:15px}.qdoc .quote-totals .quote-final-total td,.qdoc.qdoc-single .quote-totals .quote-final-total td{font-size:24px}.qdoc .quote-totals:has(.quote-final-total){width:105mm;max-width:100%}}
+
+@media print{
+ .qdoc .quote-budget-main+.quote-budget-discount,.qdoc .quote-budget-main+.quote-budget-procurement{break-before:page;page-break-before:always}
+ .qdoc .quote-budget-discount,.qdoc .quote-budget-procurement{break-inside:avoid;page-break-inside:avoid}
+ .qdoc .quote-budget-discount h3,.qdoc .quote-budget-procurement h3{break-after:avoid;page-break-after:avoid}
+ .qdoc .quote-closing{break-inside:avoid;page-break-inside:avoid}
+ .qdoc .quote-closing .quote-signatures{margin-top:18px}
+ .qdoc .quote-closing .quote-foot{margin-top:12px}
+}
 </style><link rel="stylesheet" href="assets/project-extras.css?v=materials-pagination-1"><link rel="stylesheet" href="assets/workspace-ui.css?v=trade-remove-3"></head><body>
 <header><b class="brand"><img id="hdLogo" alt="蜂宅 BEE HOME"> <span>CRM・報價</span></b>
 <nav class="nav"><button type="button" data-v="list">案件總覽</button><button type="button" data-v="prices">單價庫</button></nav>
@@ -1394,13 +1403,13 @@ function vPrint(){
   '<div class="quote-project">案件名稱：'+esc(project)+'</div><div class="quote-meta"><div>業主姓名：'+esc(c['姓名'])+'</div><div>報價日期：'+esc(q['日期'])+'</div><div class="wide">工程地址：'+esc(siteAddr(k,c))+'</div><div class="wide">廠商：'+company+' '+contact+'</div></div>'+
   (S.printTrade?details:'')+
   (S.printTrade?'<table class="quote-totals">'+quoteAmountRows(r,rate)+'</table>':quoteBudgetHtml(cats,r,rate,S.pl))+
-  '<section class="quote-terms"><h3>報價說明與付款約定</h3>'+
+  '<div class="quote-closing"><section class="quote-terms"><h3>報價說明與付款約定</h3>'+
   (r.procurementSubtotal?'<p>代購工程獨立計價，不計入設計監工費；設計監工費僅按主工程金額計算。</p>':'')+
   (r.discount?'<p>折扣／折讓不計入設計監工費，於工程款與設計監工費加總後扣除。</p>':'')+
   (bankAccount&&bankAccount.indexOf('請自行')<0?'<p>交易匯款帳戶：中國信託銀行（822）帳號：'+esc(bankAccount)+'</p>':'')+
   '<ol><li>以上報價含施工運費，未含營業稅；含稅另計，未列項目及追加工程另行計價。</li><li>本報價單經雙方同意簽約後，依下列期別付款。</li><li>貨款未付清前屬'+company+'所有。</li><li>簽約生效後，工程限於六個月內執行；有效期後開工須重新報價。</li></ol>'+
   '<div class="quote-payments">'+pay.map(function(p){return '<div>'+esc(p.name)+' '+p.pct+'%<b>NT$ '+money(p.amount)+'</b></div>'}).join('')+'</div><div>報價有效期限：'+(validUntil?esc(validUntil)+'（報價日起一個月）':'請確認報價日期')+'</div></section>'+
-  '<div class="quote-signatures"><div>業主簽認：<br><br>日期：</div><div>工程承攬：'+company+'<br>承辦人：'+contact+'<br>日期：</div></div><div class="quote-foot">'+company+'　｜　室內裝修工程報價</div>'+
+  '<div class="quote-signatures"><div>業主簽認：<br><br>日期：</div><div>工程承攬：'+company+'<br>承辦人：'+contact+'<br>日期：</div></div><div class="quote-foot">'+company+'　｜　室內裝修工程報價</div></div>'+
   (S.printTrade?'':'<div class="pb"></div>'+details)+'<div id="quoteMaterialAttachment"></div></article></div><div class="noprint muted" id="quoteMaterialStatus" role="status"></div>';
   $('#app').innerHTML=h;if(typeof extraRenderPrint==='function')extraRenderPrint();
 }
