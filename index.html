@@ -1358,7 +1358,17 @@ function quoteAmountRows(r,rate){
     (rate&&r.mainSubtotal>0?'<tr><th>設計監工費 '+bhRound(rate*100,2)+'%'+(r.procurementSubtotal?'（僅主工程）':'')+'</th><td class="num">NT$ '+money(r.fee)+'</td></tr>':'<tr><th>設計監工費</th><td class="num">不加收設計監工費</td></tr>')+
     '<tr class="grand quote-final-total"><th>'+(onlyProcurement?'代購總計':'工程總計')+'（未稅）</th><td class="num">NT$ '+money(r.total)+'</td></tr>';
 }
-function quoteBudgetHtml(cats,r,rate){
+function quoteBudgetHtml(cats,r,rate,lines){
+  var discounts=(lines||[]).filter(function(l){return bhRound(bhNum(l['換算數量'])*bhNum(l['報價單價']),0)<0});
+  if(discounts.length){
+    var work=lines.filter(function(l){return bhRound(bhNum(l['換算數量'])*bhNum(l['報價單價']),0)>=0}),positive=bhCalcQuote(work.map(function(l){return {category:l['工程類別'],qty:l['換算數量'],price:l['報價單價']}}),rate);
+    var workCats=cats.filter(function(cat){return work.some(function(l){return l['工程類別']===cat})}),mainCats=workCats.filter(function(cat){return !bhIsProcurementCategory(cat)}),procCats=workCats.filter(bhIsProcurementCategory);
+    function sectionTable(list){return '<table class="quote-detail"><thead><tr><th>項次</th><th>工程類別</th><th>金額</th></tr></thead><tbody>'+quoteSummaryRows(list,positive)+'</tbody></table>'}
+    return (mainCats.length?'<section class="quote-budget-main"><h3>一、主工程報價</h3>'+sectionTable(mainCats)+'<table class="quote-totals"><tr><th>主工程金額合計</th><td class="num">NT$ '+money(r.mainSubtotal)+'</td></tr><tr><th>設計監工費 '+bhRound(rate*100,2)+'%（僅主工程）</th><td class="num">NT$ '+money(r.fee)+'</td></tr><tr class="grand"><th>主工程小計（含設計監工費・未稅）</th><td class="num">NT$ '+money(r.mainSubtotal+r.fee)+'</td></tr></table></section>':'')+
+      '<section class="quote-budget-discount"><h3>二、折扣／折讓明細</h3><p>以下折讓直接自總額扣除，不計設計監工費。</p><table class="quote-detail"><thead><tr><th>項次</th><th>折讓項目</th><th>金額</th></tr></thead><tbody>'+discounts.map(function(l,i){return '<tr><td class="center">'+(i+1)+'</td><td>'+esc(l['項目'])+'</td><td class="num">-NT$ '+money(-bhRound(bhNum(l['換算數量'])*bhNum(l['報價單價']),0))+'</td></tr>'}).join('')+'</tbody></table><table class="quote-totals"><tr class="grand"><th>折扣／折讓合計</th><td class="num">-NT$ '+money(r.discount)+'</td></tr></table></section>'+
+      (procCats.length?'<section class="quote-budget-procurement"><h3>三、代購工程報價</h3><p>獨立計價，不加收設計監工費。</p>'+sectionTable(procCats)+'<table class="quote-totals"><tr class="grand"><th>代購工程小計（未稅）</th><td class="num">NT$ '+money(r.procurementSubtotal)+'</td></tr></table></section>':'')+
+      '<table class="quote-totals quote-budget-total"><tr><th>主工程小計（含設計監工費）</th><td class="num">NT$ '+money(r.mainSubtotal+r.fee)+'</td></tr><tr><th>折扣／折讓</th><td class="num">-NT$ '+money(r.discount)+'</td></tr>'+(procCats.length?'<tr><th>代購工程（不計設計監工費）</th><td class="num">NT$ '+money(r.procurementSubtotal)+'</td></tr>':'')+'<tr class="grand quote-final-total"><th>報價總計（未稅）</th><td class="num">NT$ '+money(r.total)+'</td></tr></table>';
+  }
   var main=cats.filter(function(cat){return !bhIsProcurementCategory(cat)}),proc=cats.filter(bhIsProcurementCategory);
   function table(list){return '<table class="quote-detail"><thead><tr><th>項次</th><th>工程類別</th><th>金額</th></tr></thead><tbody>'+quoteSummaryRows(list,r)+'</tbody></table>'}
   if(!proc.length||!main.length)return '<h3>工程預算彙總</h3>'+table(cats)+'<table class="quote-totals">'+quoteAmountRows(r,rate)+'</table>';
@@ -1376,13 +1386,14 @@ function vPrint(){
   var q=S.printQuote||D.quotes.filter(function(x){return x['報價ID']===S.qid})[0],k=kase(q['案件ID']),c=cust(k['客戶ID']),st=D.settings,bankAccount=String(st['匯款帳戶']==null?'':st['匯款帳戶']),baseRate=S.printTrade?0.05:bhNum(st['設計監工費率']==null?0.05:st['設計監工費率']),rate=S.printWithFee===false?0:baseRate;
   var r=bhCalcQuote(S.pl.map(function(l){return{category:l['工程類別'],qty:l['換算數量'],price:l['報價單價']}}),rate);
   var cats=tradeCats(S.pl).filter(function(x){return S.pl.some(function(l){return l['工程類別']===x})}).sort(function(a,b){return Number(bhIsProcurementCategory(a))-Number(bhIsProcurementCategory(b))}),pay=r.total>0?bhPaySchedule(r.total):[];
-  var details=quoteDetailHtml(S.pl,cats),company='蜂宅室內裝修有限公司',contact='林晉安',project=k['案名']||caseName(k,c),validUntil=quoteValidUntil(q['日期']);
+  var detailLines=S.printTrade?S.pl:S.pl.filter(function(l){return bhRound(bhNum(l['換算數量'])*bhNum(l['報價單價']),0)>=0}),detailCats=cats.filter(function(cat){return detailLines.some(function(l){return l['工程類別']===cat})});
+  var details=quoteDetailHtml(detailLines,detailCats),company='蜂宅室內裝修有限公司',contact='林晉安',project=k['案名']||caseName(k,c),validUntil=quoteValidUntil(q['日期']);
   var h='<div class="noprint toolbar"><button class="p" onclick="extraPrint()">🖨 列印 / 存 PDF</button><button class="s" onclick="returnQuotePreview()">'+(S.printOrigin==='editor'?'返回編輯':'返回案件')+'</button></div>'+
   '<div class="noprint quote-preview-controls">'+(typeof extraPrintControls==='function'?extraPrintControls():'')+(r.procurementSubtotal>0&&r.mainSubtotal===0?'<span>代購工程不加收設計監工費</span>':r.discount&&r.workSubtotal===0?'<span>折扣不加收設計監工費</span>':'<button class="s" type="button" aria-pressed="'+(S.printWithFee!==false)+'" onclick="togglePrintFee()">加收 '+bhRound(baseRate*100,2)+'% 設計監工費：'+(S.printWithFee===false?'關閉':'開啟')+'</button>')+'<span class="preview-total">未稅總計 NT$ '+money(r.total)+'</span><span class="muted">費用開關僅套用本次預覽與列印。'+(S.printOrigin==='editor'?'目前為未儲存內容，返回編輯後可儲存。':'')+'</span></div>'+quoteNegotiationControls(r,rate)+'<div class="quote-paper"><article class="pq qdoc'+(S.printTrade?' qdoc-single':'')+'">'+
   '<div class="quote-brand"><div><div class="quote-company">'+company+'</div><h2>'+(r.procurementSubtotal>0&&r.mainSubtotal===0?'代購工程報價單':'室內裝修工程報價單')+'</h2><div class="quote-subtitle">'+esc(S.printTrade?S.printTrade+'報價單':S.printTrades?'勾選工程報價總單':'工程預算總表')+'</div></div><img class="plogo" src="'+BH_LOGO+'" alt="蜂宅 BEE HOME"></div>'+
   '<div class="quote-project">案件名稱：'+esc(project)+'</div><div class="quote-meta"><div>業主姓名：'+esc(c['姓名'])+'</div><div>報價日期：'+esc(q['日期'])+'</div><div class="wide">工程地址：'+esc(siteAddr(k,c))+'</div><div class="wide">廠商：'+company+' '+contact+'</div></div>'+
   (S.printTrade?details:'')+
-  (S.printTrade?'<table class="quote-totals">'+quoteAmountRows(r,rate)+'</table>':quoteBudgetHtml(cats,r,rate))+
+  (S.printTrade?'<table class="quote-totals">'+quoteAmountRows(r,rate)+'</table>':quoteBudgetHtml(cats,r,rate,S.pl))+
   '<section class="quote-terms"><h3>報價說明與付款約定</h3>'+
   (r.procurementSubtotal?'<p>代購工程獨立計價，不計入設計監工費；設計監工費僅按主工程金額計算。</p>':'')+
   (r.discount?'<p>折扣／折讓不計入設計監工費，於工程款與設計監工費加總後扣除。</p>':'')+

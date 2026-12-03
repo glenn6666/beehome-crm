@@ -31,3 +31,18 @@ const flush=()=>new Promise(r=>setImmediate(r));
  const cards=ctx.tradeQuoteCards(['木作工程','代購工程','水電工程'],serverLines,ctx.bhCalcQuote(serverLines.map(l=>({category:l['工程類別'],qty:l['換算數量'],price:l['報價單價']}))),{categories:new Set()});assert(cards.includes('procurement-section'));assert(cards.indexOf('data-trade-edit="2"')<cards.indexOf('data-trade-edit="1"'),'main cards are grouped without changing their category indices');
  console.log('PASS: procurement-only and mixed fees, aliases, backend parity, separate card groups, customer print totals, no procurement fee toggle and preserving main trades on save');
 })().catch(e=>{console.error(e);process.exitCode=1});
+const discountLines=[
+ {'工程類別':'木作工程','項目':'木作','換算數量':1,'報價單價':100000},
+ {'工程類別':'代購工程','項目':'設備','換算數量':1,'報價單價':20000},
+ {'工程類別':'折扣／折讓','項目':'客變裝修折讓','換算數量':1,'報價單價':-2000},
+ {'工程類別':'折扣／折讓','項目':'介紹獎金','換算數量':1,'報價單價':-3000}
+];
+const discountBudget=ctx.quoteBudgetHtml(['木作工程','折扣／折讓','代購工程'],result,.05,discountLines);
+const mainSection=discountBudget.split('</section>')[0];
+assert(!mainSection.includes('折扣／折讓'),'discount is excluded from main engineering');
+assert(mainSection.includes('105,000'),'main subtotal before discount');
+assert(discountBudget.indexOf('二、折扣／折讓明細')<discountBudget.indexOf('三、代購工程報價'));
+assert(discountBudget.includes('客變裝修折讓'));assert(discountBudget.includes('介紹獎金'));assert(discountBudget.includes('-NT$ 2,000'));assert(discountBudget.includes('-NT$ 3,000'));assert(discountBudget.includes('120,000'));
+const noProc=discountLines.filter(l=>l['工程類別']!=='代購工程'),noProcResult=ctx.bhCalcQuote(noProc.map(l=>({category:l['工程類別'],qty:l['換算數量'],price:l['報價單價']})),0);
+const noProcHtml=ctx.quoteBudgetHtml(['木作工程','折扣／折讓'],noProcResult,0,noProc);assert(noProcHtml.includes('二、折扣／折讓明細'));assert(!noProcHtml.includes('三、代購'));assert(noProcHtml.includes('95,000'));
+console.log('PASS: discount details as section two, main subtotal before discount, procurement as section three, unchanged final total and fee-off calculation');
