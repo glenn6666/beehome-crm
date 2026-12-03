@@ -430,7 +430,9 @@ body:has(.qdoc) main{page:auto;padding:0;margin:0;max-width:none}
   .calendar-print .sc-print-foot{flex:0 0 auto;margin:2mm 0 0;font-size:9px}
 }
 
-.sc-signatures{display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:18px;break-inside:avoid;font-size:12px;color:#22384b}.sc-sign-line{display:flex;align-items:flex-end;gap:4px;min-height:30px}.sc-sign-line>span:first-child{white-space:nowrap}.sc-sign-blank{flex:1;min-width:40px;height:25px;border-bottom:1px solid #75818c}.sc-signatures p{margin:8px 0 0;font-size:11px}@media print{.calendar-print .sc-signatures{flex:0 0 17mm;margin-top:3mm;gap:12mm;font-size:10px}.calendar-print .sc-sign-line{min-height:8mm}.calendar-print .sc-sign-blank{height:7mm}.calendar-print .sc-signatures p{margin:2mm 0 0;font-size:9px}}
+.sc-signatures{display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:18px;break-inside:avoid;font-size:12px;color:#22384b}.sc-sign-line{display:flex;align-items:flex-end;gap:4px;min-height:30px}.sc-sign-line>span:first-child{white-space:nowrap}.sc-sign-blank{flex:1;min-width:40px;height:25px;border-bottom:1px solid #75818c}.sc-signatures p{margin:8px 0 0;font-size:11px}@media print{.calendar-print .sc-signatures{flex:0 0 10mm;margin-top:3mm;gap:12mm;font-size:10px}.calendar-print .sc-sign-line{min-height:8mm}.calendar-print .sc-sign-blank{height:7mm}.calendar-print .sc-signatures p{margin:2mm 0 0;font-size:9px}}
+.sched-deleted{margin:14px 0;padding:12px;border:1px solid #dbe3eb;border-radius:8px}.sched-deleted summary{cursor:pointer;font-size:13px;color:#52677b}.sched-deleted table{margin-top:10px}
+.quote-negotiation{max-width:800px;margin:0 auto 16px;padding:16px;background:#fff8df;border:1px solid #e2c66e;border-radius:10px;display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}.quote-negotiation>div{flex:1 1 200px}.quote-negotiation label{color:#604c12;font-weight:700;margin-bottom:7px}.quote-negotiation input{font-size:22px;font-weight:700}.quote-negotiation p{flex:1 1 100%;font-size:12px;line-height:1.7;margin:0;color:#665c3b}.quote-negotiation button{min-height:43px}.quote-preview-controls .preview-total{font-size:26px}.qdoc .quote-totals .quote-final-total th{font-size:17px}.qdoc .quote-totals .quote-final-total td,.qdoc.qdoc-single .quote-totals .quote-final-total td{font-size:28px;font-weight:800;white-space:nowrap;line-height:1.3}.qdoc .quote-totals:has(.quote-final-total){width:390px;max-width:100%}@media print{.qdoc .quote-totals .quote-final-total th,.qdoc.qdoc-single .quote-totals .quote-final-total th{font-size:15px}.qdoc .quote-totals .quote-final-total td,.qdoc.qdoc-single .quote-totals .quote-final-total td{font-size:24px}.qdoc .quote-totals:has(.quote-final-total){width:105mm;max-width:100%}}
 </style><link rel="stylesheet" href="assets/project-extras.css?v=materials-pagination-1"><link rel="stylesheet" href="assets/workspace-ui.css?v=trade-remove-3"></head><body>
 <header><b class="brand"><img id="hdLogo" alt="蜂宅 BEE HOME"> <span>CRM・報價</span></b>
 <nav class="nav"><button type="button" data-v="list">案件總覽</button><button type="button" data-v="prices">單價庫</button></nav>
@@ -988,7 +990,8 @@ function vCase(){
       return '<tr style="'+(late?'color:var(--r);font-weight:600':'')+'"><td>'+p['期別']+' '+p['比例%']+'%</td><td class="num">'+money(p['應收金額'])+'</td><td><input type="date" id="pd'+i+'" value="'+esc(p['應收日期'])+'"></td><td><input id="pr'+i+'" value="'+bhNum(p['已收金額'])+'" style="width:100px"></td><td><input type="date" id="pp'+i+'" value="'+esc(p['收款日'])+'"></td><td class="num">'+money(p['餘額'])+'</td><td><button class="s" onclick="savePay('+i+')">存</button></td></tr>'}).join('')+'</table></div><p class="muted">有應收日期、到期且未收清的期別會標紅；每天 9 點自動寄提醒給老闆（含 3 天內到期）。</p></div>';
   var ss=scheds(k['案件ID']);
   h+='<div class="card" id="caseDocuments"><div class="card-hd"><h3>工期表・合約</h3><div class="acts"><button class="p" id="btnSched" onclick="openSched()">＋產生工期表</button><button class="p" id="btnContract" onclick="openContract()">📄 產生合約</button><button class="p" id="btnCrf" onclick="openCrf()">📝 客戶需求表</button><button class="p" id="btnInquiry" onclick="openInquiry()">詢價單</button></div></div><div class="scroll"><table><tr><th>工期版本</th><th>依據報價</th><th>開工</th><th>完工</th><th class="num">工作天</th><th></th></tr>'+
-    ss.map(function(x){return '<tr><td>S'+x['版本']+'</td><td>'+esc(x['報價ID'])+'</td><td>'+x['開工日']+'</td><td>'+x['完工日']+'</td><td class="num">'+x['工作天數']+'</td><td style="white-space:nowrap"><button class="s" onclick="openSched(\''+x['工期ID']+'\')">複製修改</button> <button class="s" onclick="openSchedPrint(\''+x['工期ID']+'\')">工期表</button></td></tr>'}).join('')+'</table></div>'+
+    ss.map(function(x){return '<tr><td>S'+x['版本']+'</td><td>'+esc(x['報價ID'])+'</td><td>'+x['開工日']+'</td><td>'+x['完工日']+'</td><td class="num">'+x['工作天數']+'</td><td style="white-space:nowrap"><button class="s" onclick="openSched(\''+x['工期ID']+'\')">複製修改</button> <button class="s" onclick="openSchedPrint(\''+x['工期ID']+'\')">工期表</button> <button class="s" aria-label="刪除工期 S'+x['版本']+'" onclick="setSchedDeleted(\''+x['工期ID']+'\',true,this)">刪除</button></td></tr>'}).join('')+'</table></div>'+
+    schedDeletedHtml(k['案件ID'])+
     (ss.length?'':'<p class="muted">還沒有工期表。有報價會用「已簽約」的報價（沒有的話用最新版）帶入工種；沒有報價也可以直接產生，自己加工項。</p>')+'<p class="muted">合約不需要報價，會帶入客戶、地址、合約總價、收款期別和最新工期表；缺的資料印成空白底線。</p><p class="muted">「詢價單」可勾選工種、填需求、加上現況與完成圖，一張工種印成一張給工班詢價（圖面只存在這台瀏覽器）。</p></div>';
   $('#app').innerHTML=h;
   drawTradeQuotes();
@@ -1263,16 +1266,61 @@ function previewTrade(){
   try{render()}catch(e){S.view='editor';syncState('無法產生預覽：'+(e.message||e)+'。目前輸入已保留，可再次點選重試。',true,false)}
 }
 function returnQuotePreview(){S.view=S.printOrigin==='editor'?'editor':'case';render()}
-function togglePrintFee(){S.printWithFee=S.printWithFee===false;if(S.printOrigin==='editor')S.tradePrintWithFee=S.printWithFee;vPrint()}
+function togglePrintFee(){if(S.negotiationSaving)return;if(S.negotiationDirty){S.pl=S.negotiationBaseLines.map(function(l){return Object.assign({},l)});S.negotiationDirty=false;S.negotiationTarget=null;toast('費用已切換，請重新輸入議價總額')}S.printWithFee=S.printWithFee===false;if(S.printOrigin==='editor')S.tradePrintWithFee=S.printWithFee;vPrint()}
 function openPrint(qid,cat,button,selectedTrades){
   if(button&&button.disabled)return Promise.resolve();
   var done=quoteButton(button,'開啟預覽中…'),id=S.caseId,view=S.view;
   return tradeLines(qid).then(function(ls){if(S.caseId!==id||S.view!==view)return;var selected=selectedTrades?new Set(selectedTrades):null;
     var rows=selected?ls.filter(function(l){return selected.has(l['工程類別'])}):cat?ls.filter(function(l){return l['工程類別']===cat}):ls;
     if(selected&&!rows.length)throw Error('勾選的工程沒有報價明細');
-    S.printOrigin='case';S.printQuote=null;S.printWithFee=true;S.printTrade=cat||'';S.printTrades=selected;S.pl=rows;S.qid=qid;S.view='print';render()})
+    S.printOrigin='case';S.printQuote=null;S.printWithFee=true;S.printTrade=cat||'';S.printTrades=selected;S.pl=rows;S.negotiationBaseLines=rows.map(function(l){return Object.assign({},l)});S.negotiationBaseRate=bhNum(D.settings['設計監工費率']==null?0.05:D.settings['設計監工費率']);S.negotiationDirty=false;S.negotiationTarget=null;S.negotiationSaving=false;S.qid=qid;S.view='print';render()})
     .catch(function(e){if(!e.auth){if(S.view==='print')S.view=view;syncState('報價預覽讀取失敗：'+(e.message||e)+'，可再次點選重試。',true,false)}}).finally(done);
 }
+function isNegotiationLine(l){return l['工程類別']==='折扣／折讓'&&l['項目']==='議價折讓（最後總額）'}
+function quoteAllFingerprint(lines){return JSON.stringify(lines.map(function(l){return ['工程類別','項目','尺寸cm','換算數量','單位','成本價','報價單價','廠商','備註'].map(function(k){return String(l[k]==null?'':l[k])})}))}
+function quoteNegotiationLines(lines,target,rate){
+  var base=lines.filter(function(l){return !isNegotiationLine(l)}).map(function(l){return Object.assign({},l)});
+  if(target==null||String(target).trim()==='')return base;
+  var value=Number(String(target).replace(/,/g,''));
+  if(!Number.isFinite(value)||value<0||!Number.isInteger(value))throw Error('請輸入大於或等於 0 的整數金額');
+  var total=bhCalcQuote(base.map(function(l){return {category:l['工程類別'],qty:l['換算數量'],cost:l['成本價'],price:l['報價單價']}}),rate).total;
+  if(value>total)throw Error('議價後總額不可高於原報價；增加報價請修改工程明細');
+  if(value<total)base.push({'工程類別':'折扣／折讓','項目':'議價折讓（最後總額）','尺寸cm':'','換算數量':1,'單位':'式','成本價':0,'報價單價':value-total,'小計':value-total,'廠商':'','備註':'議價折讓，不加收設計監工費'});
+  return base;
+}
+function quoteNegotiationControls(r,rate){
+  if(S.printOrigin!=='case'||S.printTrade||S.printTrades)return '';
+  var base=quoteNegotiationLines(S.pl,null,rate),baseTotal=bhCalcQuote(base.map(function(l){return {category:l['工程類別'],qty:l['換算數量'],price:l['報價單價']}}),rate).total;
+  return '<div class="noprint quote-negotiation"><div><label for="quoteNegotiatedTotal">議價後總額（未稅）</label><input id="quoteNegotiatedTotal" type="number" min="0" max="'+baseTotal+'" step="1" value="'+(S.negotiationTarget==null?r.total:S.negotiationTarget)+'"'+(S.negotiationSaving?' disabled':'')+'></div><button type="button" class="s" onclick="applyQuoteNegotiation()"'+(S.negotiationSaving?' disabled':'')+'>套用議價預覽</button><button type="button" class="p" onclick="saveQuoteNegotiation()"'+(!S.negotiationDirty||S.negotiationSaving?' disabled':'')+'>'+(S.negotiationSaving?'儲存議價中…':'儲存議價為新版')+'</button><p>原報價 NT$ '+money(baseTotal)+'。輸入與客人談定的最後金額，套用後可查看報價單與付款分期。'+(S.negotiationDirty?' <b role="status">議價尚未儲存。</b>':'')+'</p></div>';
+}
+function applyQuoteNegotiation(){
+  if(S.negotiationSaving)return;
+  var field=$('#quoteNegotiatedTotal');if(!field)return;
+  var value=field.value,rate=S.printWithFee===false?0:bhNum(D.settings['設計監工費率']==null?0.05:D.settings['設計監工費率']);
+  try{var proposed=quoteNegotiationLines(S.pl,value,rate)}catch(e){return alert(e.message)}
+  S.pl=proposed;S.negotiationTarget=String(value).trim()===''?null:Number(value);S.negotiationDirty=quoteAllFingerprint(proposed)!==quoteAllFingerprint(S.negotiationBaseLines||[]);vPrint();
+}
+function saveQuoteNegotiation(){
+  if(S.negotiationSaving||!S.negotiationDirty)return;
+  var id=S.caseId,rate=S.printWithFee===false?0:bhNum(D.settings['設計監工費率']==null?0.05:D.settings['設計監工費率']),target=bhCalcQuote(S.pl.map(function(l){return {category:l['工程類別'],qty:l['換算數量'],price:l['報價單價']}}),rate).total;
+  var original=S.negotiationBaseLines||[],savedLines;
+  S.negotiationSaving=true;vPrint();
+  return api('getAll').then(function(data){
+    var latest=latestTradeQuote(data,id);if(!latest)throw Error('找不到案件報價');
+    var serverRate=bhNum(data.settings['設計監工費率']==null?0.05:data.settings['設計監工費率']);
+    if(serverRate!==S.negotiationBaseRate)throw Error('設計監工費率已更新，請重新開啟整案報價再議價');
+    return api('getQuoteLines',latest['報價ID']).then(function(current){
+      if(quoteAllFingerprint(current)!==quoteAllFingerprint(original))throw Error('案件報價已有更新，請重新開啟整案報價再議價；目前輸入仍保留');
+      savedLines=quoteNegotiationLines(current,target,serverRate);
+      return api('saveQuote',id,savedLines,'【議價總額】未稅總額調整為 NT$ '+money(target),'草稿');
+    });
+  }).then(function(result){
+    S.quoteCache=S.quoteCache||{};S.quoteCacheTimes=S.quoteCacheTimes||{};S.quoteCache[result.quoteId]=savedLines;S.quoteCacheTimes[result.quoteId]=Date.now();
+    S.qid=result.quoteId;S.printQuote={'案件ID':id,'報價ID':result.quoteId,'日期':D.today};S.pl=savedLines;S.printWithFee=true;S.negotiationTarget=target;S.negotiationDirty=false;S.negotiationBaseLines=savedLines.map(function(l){return Object.assign({},l)});
+    toast('議價已儲存為新版報價');return load();
+  }).catch(function(e){if(!e.auth)alert(e.message||'議價儲存失敗，輸入已保留')}).finally(function(){S.negotiationSaving=false;if(S.view==='print')vPrint()});
+}
+
 function quotePublicSpec(note){
   var internal='(?:成本|毛利|利潤|進貨價|底價|加成|倍率|售價計算|單價\\s*[=＝]|報價\\s*[=＝])';
   var text=String(note==null?'':note).replace(new RegExp('[（(][^（）()]*'+internal+'[^（）()]*[）)]','g'),'');
@@ -1308,7 +1356,7 @@ function quoteAmountRows(r,rate){
     (r.procurementSubtotal?'<tr><th>代購工程（不計設計監工費）</th><td class="num">NT$ '+money(r.procurementSubtotal)+'</td></tr>':'')+
     (r.discount?'<tr><th>折扣／折讓（不計設計監工費）</th><td class="num">-NT$ '+money(r.discount)+'</td></tr>':'')+
     (rate&&r.mainSubtotal>0?'<tr><th>設計監工費 '+bhRound(rate*100,2)+'%'+(r.procurementSubtotal?'（僅主工程）':'')+'</th><td class="num">NT$ '+money(r.fee)+'</td></tr>':'<tr><th>設計監工費</th><td class="num">不加收設計監工費</td></tr>')+
-    '<tr class="grand"><th>'+(onlyProcurement?'代購總計':'工程總計')+'（未稅）</th><td class="num">NT$ '+money(r.total)+'</td></tr>';
+    '<tr class="grand quote-final-total"><th>'+(onlyProcurement?'代購總計':'工程總計')+'（未稅）</th><td class="num">NT$ '+money(r.total)+'</td></tr>';
 }
 function quoteBudgetHtml(cats,r,rate){
   var main=cats.filter(function(cat){return !bhIsProcurementCategory(cat)}),proc=cats.filter(bhIsProcurementCategory);
@@ -1322,7 +1370,7 @@ function quoteBudgetHtml(cats,r,rate){
     '<tr class="grand"><th>主工程小計（含設計監工費・未稅）</th><td class="num">NT$ '+money(mainTotal)+'</td></tr></table></section>'+
     '<section class="quote-budget-procurement"><h3>二、代購工程報價</h3><p>獨立計價，不加收 5% 設計監工費。</p>'+table(proc)+
     '<table class="quote-totals"><tr class="grand"><th>代購工程小計（未稅）</th><td class="num">NT$ '+money(r.procurementSubtotal)+'</td></tr></table></section>'+
-    '<table class="quote-totals quote-budget-total"><tr><th>主工程小計</th><td class="num">NT$ '+money(mainTotal)+'</td></tr><tr><th>代購工程（不計設計監工費）</th><td class="num">NT$ '+money(r.procurementSubtotal)+'</td></tr><tr class="grand"><th>報價總計（未稅）</th><td class="num">NT$ '+money(r.total)+'</td></tr></table>';
+    '<table class="quote-totals quote-budget-total"><tr><th>主工程小計</th><td class="num">NT$ '+money(mainTotal)+'</td></tr><tr><th>代購工程（不計設計監工費）</th><td class="num">NT$ '+money(r.procurementSubtotal)+'</td></tr><tr class="grand quote-final-total"><th>報價總計（未稅）</th><td class="num">NT$ '+money(r.total)+'</td></tr></table>';
 }
 function vPrint(){
   var q=S.printQuote||D.quotes.filter(function(x){return x['報價ID']===S.qid})[0],k=kase(q['案件ID']),c=cust(k['客戶ID']),st=D.settings,bankAccount=String(st['匯款帳戶']==null?'':st['匯款帳戶']),baseRate=S.printTrade?0.05:bhNum(st['設計監工費率']==null?0.05:st['設計監工費率']),rate=S.printWithFee===false?0:baseRate;
@@ -1330,7 +1378,7 @@ function vPrint(){
   var cats=tradeCats(S.pl).filter(function(x){return S.pl.some(function(l){return l['工程類別']===x})}).sort(function(a,b){return Number(bhIsProcurementCategory(a))-Number(bhIsProcurementCategory(b))}),pay=r.total>0?bhPaySchedule(r.total):[];
   var details=quoteDetailHtml(S.pl,cats),company='蜂宅室內裝修有限公司',contact='林晉安',project=k['案名']||caseName(k,c),validUntil=quoteValidUntil(q['日期']);
   var h='<div class="noprint toolbar"><button class="p" onclick="extraPrint()">🖨 列印 / 存 PDF</button><button class="s" onclick="returnQuotePreview()">'+(S.printOrigin==='editor'?'返回編輯':'返回案件')+'</button></div>'+
-  '<div class="noprint quote-preview-controls">'+(typeof extraPrintControls==='function'?extraPrintControls():'')+(r.procurementSubtotal>0&&r.mainSubtotal===0?'<span>代購工程不加收設計監工費</span>':r.discount&&r.workSubtotal===0?'<span>折扣不加收設計監工費</span>':'<button class="s" type="button" aria-pressed="'+(S.printWithFee!==false)+'" onclick="togglePrintFee()">加收 '+bhRound(baseRate*100,2)+'% 設計監工費：'+(S.printWithFee===false?'關閉':'開啟')+'</button>')+'<span class="preview-total">未稅總計 NT$ '+money(r.total)+'</span><span class="muted">費用開關僅套用本次預覽與列印。'+(S.printOrigin==='editor'?'目前為未儲存內容，返回編輯後可儲存。':'')+'</span></div><div class="quote-paper"><article class="pq qdoc'+(S.printTrade?' qdoc-single':'')+'">'+
+  '<div class="noprint quote-preview-controls">'+(typeof extraPrintControls==='function'?extraPrintControls():'')+(r.procurementSubtotal>0&&r.mainSubtotal===0?'<span>代購工程不加收設計監工費</span>':r.discount&&r.workSubtotal===0?'<span>折扣不加收設計監工費</span>':'<button class="s" type="button" aria-pressed="'+(S.printWithFee!==false)+'" onclick="togglePrintFee()">加收 '+bhRound(baseRate*100,2)+'% 設計監工費：'+(S.printWithFee===false?'關閉':'開啟')+'</button>')+'<span class="preview-total">未稅總計 NT$ '+money(r.total)+'</span><span class="muted">費用開關僅套用本次預覽與列印。'+(S.printOrigin==='editor'?'目前為未儲存內容，返回編輯後可儲存。':'')+'</span></div>'+quoteNegotiationControls(r,rate)+'<div class="quote-paper"><article class="pq qdoc'+(S.printTrade?' qdoc-single':'')+'">'+
   '<div class="quote-brand"><div><div class="quote-company">'+company+'</div><h2>'+(r.procurementSubtotal>0&&r.mainSubtotal===0?'代購工程報價單':'室內裝修工程報價單')+'</h2><div class="quote-subtitle">'+esc(S.printTrade?S.printTrade+'報價單':S.printTrades?'勾選工程報價總單':'工程預算總表')+'</div></div><img class="plogo" src="'+BH_LOGO+'" alt="蜂宅 BEE HOME"></div>'+
   '<div class="quote-project">案件名稱：'+esc(project)+'</div><div class="quote-meta"><div>業主姓名：'+esc(c['姓名'])+'</div><div>報價日期：'+esc(q['日期'])+'</div><div class="wide">工程地址：'+esc(siteAddr(k,c))+'</div><div class="wide">廠商：'+company+' '+contact+'</div></div>'+
   (S.printTrade?details:'')+
@@ -1346,7 +1394,18 @@ function vPrint(){
   $('#app').innerHTML=h;if(typeof extraRenderPrint==='function')extraRenderPrint();
 }
 // ---- 工期表 ----
-function scheds(id){return (D.schedules||[]).filter(function(s){return s['案件ID']===id}).sort(function(a,b){return b['版本']-a['版本']})}
+function schedDeletedHtml(caseId){
+  var deleted=scheds(caseId,true).filter(function(s){return s['已刪除']});if(!deleted.length)return '';
+  return '<details class="sched-deleted"><summary>已刪除工期表（'+deleted.length+'）・恢復</summary><table><tr><th>工期版本</th><th>開工</th><th>完工</th><th></th></tr>'+deleted.map(function(s){return '<tr><td>S'+s['版本']+'</td><td>'+esc(s['開工日'])+'</td><td>'+esc(s['完工日'])+'</td><td><button class="s" aria-label="恢復工期 S'+s['版本']+'" onclick="setSchedDeleted(\''+esc(s['工期ID'])+'\',false,this)">恢復</button></td></tr>'}).join('')+'</table></details>';
+}
+function setSchedDeleted(sid,deleted,button){
+  var schedule=(D.schedules||[]).filter(function(s){return s['工期ID']===sid&&s['案件ID']===S.caseId})[0];if(!schedule)return;
+  if(deleted&&!confirm('刪除工期 S'+schedule['版本']+'？之後可在「已刪除工期表」恢復。'))return;
+  if(button){button.disabled=true;button.textContent=deleted?'刪除中…':'恢復中…'}
+  return api('setScheduleDeleted',sid,deleted).then(function(){schedule['已刪除']=deleted;return load()}).then(function(){toast(deleted?'工期表已刪除，可於回收區恢復':'工期表已恢復')}).catch(function(){if(button){button.disabled=false;button.textContent=deleted?'刪除':'恢復'}});
+}
+
+function scheds(id,includeDeleted){return (D.schedules||[]).filter(function(s){return s['案件ID']===id&&(includeDeleted||!s['已刪除'])}).sort(function(a,b){return b['版本']-a['版本']})}
 function caseQuotes(id){return D.quotes.filter(function(q){return q['案件ID']===id}).sort(function(a,b){return b['版本']-a['版本']})}
 function pickQuote(id){var qs=caseQuotes(id);return qs.filter(function(q){return q['狀態']==='已簽約'})[0]||qs.filter(function(q){return q['狀態']!=='作廢'})[0]}
 function durMap(){var m={};(D.durations||[]).forEach(function(r){m[r['工程類別']]=bhNum(r['預設天數'])});return m}
@@ -1458,7 +1517,7 @@ function vSchedPrint(){
   var s=(D.schedules||[]).filter(function(x){return x['工期ID']===S.sid})[0],k=kase(s['案件ID']),c=cust(k['客戶ID']),rows=S.sr.map(schedFromStored),months=[],d=bhD(s['開工日']);d.setUTCDate(1);
   while(bhDs(d)<=s['完工日']){months.push(bhDs(d).slice(0,7));d.setUTCMonth(d.getUTCMonth()+1)}
   var h='<div class="noprint toolbar wide"><button class="p" onclick="window.print()">列印／存 PDF（日曆・A4 橫向）</button><button class="s" onclick="S.view=\'case\';render()">返回</button></div>';
-  h+=months.map(function(month,i){return '<div class="gsw"><section class="pq gs calendar-print"><div class="sc-print-head"><div><h2>'+esc(caseName(k,c))+'・工程日曆</h2><p>'+esc(siteAddr(k,c))+'</p></div><b>'+month.replace('-',' 年 ')+' 月</b></div>'+schedLegend()+'<div class="sc-calendar">'+schedCalendarHtml(rows,month,false)+'</div><div class="sc-signatures" aria-label="雙方簽名確認"><div><div class="sc-sign-line"><span>甲方（業主）簽名：</span><span class="sc-sign-blank"></span></div><p>日期：＿＿＿＿年＿＿月＿＿日</p></div><div><div class="sc-sign-line"><span>乙方（蜂宅室內裝修有限公司）簽名：</span><span class="sc-sign-blank"></span></div><p>日期：＿＿＿＿年＿＿月＿＿日</p></div></div><p class="sc-print-foot">'+esc(s['工期ID'])+'　｜　'+esc(s['日期'])+'　｜　'+(i+1)+' / '+months.length+'</p></section></div>'}).join('');$('#app').innerHTML=h;
+  h+=months.map(function(month,i){return '<div class="gsw"><section class="pq gs calendar-print"><div class="sc-print-head"><div><h2>'+esc(caseName(k,c))+'・工程日曆</h2><p>'+esc(siteAddr(k,c))+'</p></div><b>'+month.replace('-',' 年 ')+' 月</b></div>'+schedLegend()+'<div class="sc-calendar">'+schedCalendarHtml(rows,month,false)+'</div><div class="sc-signatures" aria-label="雙方簽名確認"><div><div class="sc-sign-line"><span>甲方（業主）簽名：</span><span class="sc-sign-blank"></span></div></div><div><div class="sc-sign-line"><span>乙方（蜂宅室內裝修有限公司）簽名：</span><span class="sc-sign-blank"></span></div></div></div><p class="sc-print-foot">'+esc(s['工期ID'])+'　｜　'+esc(s['日期'])+'　｜　'+(i+1)+' / '+months.length+'</p></section></div>'}).join('');$('#app').innerHTML=h;
 }
 
 // ---- 合約 ----
