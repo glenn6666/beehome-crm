@@ -1351,7 +1351,12 @@ function openSched(fromId){
   var linesRequest=api('getQuoteLines',q['報價ID']);Promise.all([linesRequest,schedQuoteCategories(q['報價ID'],linesRequest)]).then(function(results){var ls=results[0],cats=[];ls.forEach(function(l){if(cats.indexOf(l['工程類別'])<0)cats.push(l['工程類別'])});
     S.sv={start:bhNextWork(D.today,skipDay(),schedHolidays()),qid:q['報價ID'],note:'',categories:results[1],rows:bhScheduleRowsFromCats(results[1],durMap())};S.view='sched';render()})}
 function schedMergeRows(rows,cats){
-  var existing=rows.map(function(r){return r.cat});return rows.concat(bhScheduleRowsFromCats(cats,durMap()).filter(function(r){return existing.indexOf(r.cat)<0}));
+  var aliases={'空調(設備)工程':'冷氣工程','水電/弱電工程':'水電工程','鋁窗/鐵窗工程':'鋁門窗工程','窗簾工程':'窗簾&防霾捲簾工程'};
+  rows=rows.map(function(r){var copy=Object.assign({},r),name=aliases[r.cat];if(name&&cats.indexOf(name)>=0)copy.cat=name;return copy});
+  var counts={};rows.forEach(function(r){counts[r.cat]=(counts[r.cat]||0)+1});var seen={};rows.forEach(function(r){seen[r.cat]=(seen[r.cat]||0)+1;if(counts[r.cat]>1&&!r.phase)r.phase='第'+seen[r.cat]+'次進場'});
+  var existing=rows.map(function(r){return r.cat}),missing=bhScheduleRowsFromCats(cats,durMap()).filter(function(r){return existing.indexOf(r.cat)<0});
+  var end=rows.reduce(function(max,r){return r.end&&r.end>max?r.end:max},'');if(missing.length&&end)missing[0].start=bhNextWork(bhDayAfter(end),skipDay(),schedHolidays());
+  return rows.concat(missing);
 }
 function schedFromStored(r){var note=r['備註']||'',m=note.match(/^【施工階段：([^\n]*)】\n?/);return {cat:r['工程類別'],days:r['天數'],par:r['與上項同時']==='是',note:m?note.slice(m[0].length):note,phase:m?m[1]:'',start:r['開始'],end:r['結束']}}
 function schedStoredNote(r){return (r.phase?'【施工階段：'+r.phase.replace(/[\r\n]/g,' ')+'】\n':'')+(r.note||'')}
