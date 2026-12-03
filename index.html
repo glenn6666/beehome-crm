@@ -430,6 +430,7 @@ body:has(.qdoc) main{page:auto;padding:0;margin:0;max-width:none}
   .calendar-print .sc-print-foot{flex:0 0 auto;margin:2mm 0 0;font-size:9px}
 }
 
+.sc-signatures{display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:18px;break-inside:avoid;font-size:12px;color:#22384b}.sc-sign-line{display:flex;align-items:flex-end;gap:4px;min-height:30px}.sc-sign-line>span:first-child{white-space:nowrap}.sc-sign-blank{flex:1;min-width:40px;height:25px;border-bottom:1px solid #75818c}.sc-signatures p{margin:8px 0 0;font-size:11px}@media print{.calendar-print .sc-signatures{flex:0 0 17mm;margin-top:3mm;gap:12mm;font-size:10px}.calendar-print .sc-sign-line{min-height:8mm}.calendar-print .sc-sign-blank{height:7mm}.calendar-print .sc-signatures p{margin:2mm 0 0;font-size:9px}}
 </style><link rel="stylesheet" href="assets/project-extras.css?v=materials-pagination-1"><link rel="stylesheet" href="assets/workspace-ui.css?v=trade-remove-3"></head><body>
 <header><b class="brand"><img id="hdLogo" alt="蜂宅 BEE HOME"> <span>CRM・報價</span></b>
 <nav class="nav"><button type="button" data-v="list">案件總覽</button><button type="button" data-v="prices">單價庫</button></nav>
@@ -1457,7 +1458,7 @@ function vSchedPrint(){
   var s=(D.schedules||[]).filter(function(x){return x['工期ID']===S.sid})[0],k=kase(s['案件ID']),c=cust(k['客戶ID']),rows=S.sr.map(schedFromStored),months=[],d=bhD(s['開工日']);d.setUTCDate(1);
   while(bhDs(d)<=s['完工日']){months.push(bhDs(d).slice(0,7));d.setUTCMonth(d.getUTCMonth()+1)}
   var h='<div class="noprint toolbar wide"><button class="p" onclick="window.print()">列印／存 PDF（日曆・A4 橫向）</button><button class="s" onclick="S.view=\'case\';render()">返回</button></div>';
-  h+=months.map(function(month,i){return '<div class="gsw"><section class="pq gs calendar-print"><div class="sc-print-head"><div><h2>'+esc(caseName(k,c))+'・工程日曆</h2><p>'+esc(siteAddr(k,c))+'</p></div><b>'+month.replace('-',' 年 ')+' 月</b></div>'+schedLegend()+'<div class="sc-calendar">'+schedCalendarHtml(rows,month,false)+'</div><p class="sc-print-foot">'+esc(s['工期ID'])+'　｜　'+esc(s['日期'])+'　｜　'+(i+1)+' / '+months.length+'</p></section></div>'}).join('');$('#app').innerHTML=h;
+  h+=months.map(function(month,i){return '<div class="gsw"><section class="pq gs calendar-print"><div class="sc-print-head"><div><h2>'+esc(caseName(k,c))+'・工程日曆</h2><p>'+esc(siteAddr(k,c))+'</p></div><b>'+month.replace('-',' 年 ')+' 月</b></div>'+schedLegend()+'<div class="sc-calendar">'+schedCalendarHtml(rows,month,false)+'</div><div class="sc-signatures" aria-label="雙方簽名確認"><div><div class="sc-sign-line"><span>甲方（業主）簽名：</span><span class="sc-sign-blank"></span></div><p>日期：＿＿＿＿年＿＿月＿＿日</p></div><div><div class="sc-sign-line"><span>乙方（蜂宅室內裝修有限公司）簽名：</span><span class="sc-sign-blank"></span></div><p>日期：＿＿＿＿年＿＿月＿＿日</p></div></div><p class="sc-print-foot">'+esc(s['工期ID'])+'　｜　'+esc(s['日期'])+'　｜　'+(i+1)+' / '+months.length+'</p></section></div>'}).join('');$('#app').innerHTML=h;
 }
 
 // ---- 合約 ----
