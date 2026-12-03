@@ -347,11 +347,11 @@ table{border-collapse:collapse;width:100%}
 .trade-total{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:16px 0 0;margin-top:16px;border-top:1px solid #e7e2d7}
 .trade-total span{font-size:14px}.trade-total b{display:block;font-size:18px}
 details.card>summary{cursor:pointer;font-weight:700;padding:4px 0}details[open].card>summary{margin-bottom:16px}
-.trade-editor .ed th{white-space:nowrap}.card.trade-editor .scroll table.ed{min-width:1000px;table-layout:auto}
+.trade-editor .quote-line-note{width:300px;min-width:260px;min-height:88px;resize:vertical;font-size:16px;line-height:1.6;padding:8px;box-sizing:border-box}.trade-editor .ed th{white-space:nowrap}.card.trade-editor .scroll table.ed{min-width:1000px;table-layout:auto}
 .card.trade-editor .scroll table.ed td input[style]{font-size:16px;padding:8px 6px}button:disabled{opacity:.55;cursor:wait}
 @media(max-width:700px){
 .trade-grid{grid-template-columns:1fr}.trade-card .row button{flex:1}
-.card.trade-editor .scroll table.ed{min-width:0;width:100%}.trade-editor .ed thead{display:none}
+.trade-editor .quote-line-note{width:100%;min-width:0;min-height:100px}.card.trade-editor .scroll table.ed{min-width:0;width:100%}.trade-editor .ed thead{display:none}
 .trade-editor .ed,.trade-editor .ed tbody{display:block}
 .trade-editor .ed tr{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 0;border-bottom:2px solid #e7e2d7}
 .trade-editor .ed td{display:block;border:0;padding:0;min-width:0;text-align:left}
@@ -1199,7 +1199,7 @@ function drawLines(){
     '<td><input aria-label="單位 '+(i+1)+'" style="width:50px" value="'+esc(l.unit)+'" oninput="upd('+i+',\'unit\',this.value,1)"></td>'+
     ['cost','multiplier','price'].map(function(f){return '<td><input aria-label="'+(f==='cost'?'成本價':f==='multiplier'?'報價乘數':'報價單價')+' '+(i+1)+'"'+(f==='multiplier'?' type="number" min="0" step="any" placeholder="例 1.2"':'')+' inputmode="decimal" style="width:80px" value="'+esc(l[f])+'" oninput="upd('+i+',\''+f+'\',this.value,1)"></td>'}).join('')+
     '<td class="num" id="s'+i+'">'+money(bhNum(l.qty)*bhNum(l.price))+'</td>'+
-    '<td><input aria-label="廠商 '+(i+1)+'" style="width:80px" value="'+esc(l.sup)+'" oninput="upd('+i+',\'sup\',this.value,1)"></td><td><input aria-label="備註 '+(i+1)+'" style="width:100px" value="'+esc(l.note)+'" oninput="upd('+i+',\'note\',this.value,1)"></td>'+
+    '<td><input aria-label="廠商 '+(i+1)+'" style="width:80px" value="'+esc(l.sup)+'" oninput="upd('+i+',\'sup\',this.value,1)"></td><td><textarea class="quote-line-note" aria-label="備註 '+(i+1)+'" rows="3" placeholder="輸入備註，可換行" oninput="upd('+i+',\'note\',this.value,1)">'+esc(l.note)+'</textarea></td>'+
     '<td><button class="s" aria-label="刪除項目 '+(i+1)+'" onclick="S.lines.splice('+i+',1);drawLines()">✕</button></td></tr>'}).join('');
   sum();
 }
