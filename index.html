@@ -1323,18 +1323,29 @@ function caseQuotes(id){return D.quotes.filter(function(q){return q['案件ID']=
 function pickQuote(id){var qs=caseQuotes(id);return qs.filter(function(q){return q['狀態']==='已簽約'})[0]||qs.filter(function(q){return q['狀態']!=='作廢'})[0]}
 function durMap(){var m={};(D.durations||[]).forEach(function(r){m[r['工程類別']]=bhNum(r['預設天數'])});return m}
 function skipDay(){return D.settings['工期休息日']||'六日'}
+function schedCategories(){
+  return BH.CATEGORIES.concat(BH.SCHED_ORDER,BH.SCHED_ROWS,Object.keys(durMap()),(D.prices||[]).map(function(p){return p['工程類別']}),S.sv.categories||[],S.sv.rows.map(function(r){return r.cat})).map(function(c){return String(c||'').trim()}).filter(function(c,i,a){return c&&a.indexOf(c)===i});
+}
+function schedQuoteCategories(qid,firstRequest){
+  var latest=caseQuotes(S.caseId).filter(function(q){return q['狀態']!=='作廢'})[0],ids=[qid,latest&&latest['報價ID']].filter(function(id,i,a){return id&&a.indexOf(id)===i});
+  return Promise.all(ids.map(function(id){return id===qid&&firstRequest?firstRequest:api('getQuoteLines',id)})).then(function(lists){return [].concat.apply([],lists).map(function(l){return l['工程類別']})});
+}
+function schedAdd(){
+  var cat=$('#sAdd').value.trim();if(!cat)return alert('請選擇或輸入工程名稱');if(cat.length>100)return alert('工程名稱請勿超過100字');
+  schedReadRows();S.sv.rows.push({cat:cat,days:durMap()[cat]||BH.DURATIONS[cat]||3});drawSched();$('#sAdd').value='';
+}
 function openSched(fromId){
   var k=kase(S.caseId);S.sv={start:'',note:'',rows:[],qid:''};
   if(fromId){var s0=(D.schedules||[]).filter(function(x){return x['工期ID']===fromId})[0];
-    return api('getScheduleRows',fromId).then(function(rs){S.sv={start:s0['開工日'],qid:s0['報價ID'],from:fromId,note:'',rows:rs.map(function(r){return{cat:r['工程類別'],days:r['天數'],par:r['與上項同時']==='是',note:r['備註'],start:r['開始'],end:r['結束']}})};S.view='sched';render()})}
+    return Promise.all([api('getScheduleRows',fromId),schedQuoteCategories(s0['報價ID'])]).then(function(results){var rs=results[0];S.sv={start:s0['開工日'],qid:s0['報價ID'],from:fromId,note:'',categories:results[1],rows:rs.map(function(r){return{cat:r['工程類別'],days:r['天數'],par:r['與上項同時']==='是',note:r['備註'],start:r['開始'],end:r['結束']}})};S.view='sched';render()})}
   var q=pickQuote(k['案件ID']);if(!q){S.sv={start:bhNextWork(D.today,skipDay(),D.holidays),qid:'',note:'',rows:[]};S.view='sched';render();return}
-  api('getQuoteLines',q['報價ID']).then(function(ls){var cats=[];ls.forEach(function(l){if(cats.indexOf(l['工程類別'])<0)cats.push(l['工程類別'])});
-    S.sv={start:bhNextWork(D.today,skipDay(),D.holidays),qid:q['報價ID'],note:'',rows:bhScheduleRowsFromCats(cats,durMap())};S.view='sched';render()})}
+  var linesRequest=api('getQuoteLines',q['報價ID']);Promise.all([linesRequest,schedQuoteCategories(q['報價ID'],linesRequest)]).then(function(results){var ls=results[0],cats=[];ls.forEach(function(l){if(cats.indexOf(l['工程類別'])<0)cats.push(l['工程類別'])});
+    S.sv={start:bhNextWork(D.today,skipDay(),D.holidays),qid:q['報價ID'],note:'',categories:results[1],rows:bhScheduleRowsFromCats(cats,durMap())};S.view='sched';render()})}
 function schedCalc(){return bhScheduleDates(S.sv.rows,S.sv.start,skipDay(),D.holidays)}
 function vSched(){var k=kase(S.caseId),qs=caseQuotes(k['案件ID']);
   var h='<div class="card"><div class="card-hd"><h3>'+esc(cust(k['客戶ID'])['姓名'])+' '+k['案件ID']+' ・ 工期表'+(S.sv.from?'（從 '+S.sv.from+' 複製）':'')+'</h3></div><p class="muted">工種來自報價（沒有報價時用下方「＋加工項」自己加），天數是「工期預設」分頁的預設值，可直接改。休息日：'+(skipDay()==='六日'?'週六、日':skipDay()==='日'?'週日':'不休')+'＋「假日」分頁的國定假日。開始、結束日期可直接修改（含假日），修改一項不影響其他工程；手動日期會依範圍更新天數。清除該項手動日期後，可用天數及「同時」自動安排。</p>'+
   '<div class="grid"><div><label>開工日</label><input type="date" id="sStart" value="'+esc(S.sv.start)+'" onchange="S.sv.start=this.value;drawSched()"></div><div><label>依據報價</label><select onchange="S.sv.qid=this.value">'+qs.map(function(q){return '<option'+(q['報價ID']===S.sv.qid?' selected':'')+'>'+q['報價ID']+'</option>'}).join('')+'<option value=""'+(S.sv.qid?'':' selected')+'>不依報價</option></select></div><div><label>備註（存成新版本）</label><input id="sNote" placeholder="例：木作延後一週"></div></div></div>'+
-  '<div class="card"><div class="scroll"><table class="ed"><tr><th>#</th><th>工程類別</th><th>天數</th><th>同時</th><th>開始</th><th>結束</th><th>備註</th><th></th></tr><tbody id="srows"></tbody></table></div><br><div class="row"><select id="sAdd">'+BH.CATEGORIES.map(function(c){return '<option>'+c+'</option>'}).join('')+'</select><button class="s" onclick="S.sv.rows.push({cat:$(\'#sAdd\').value,days:durMap()[$(\'#sAdd\').value]||BH.DURATIONS[$(\'#sAdd\').value]||3});drawSched()">＋加工項</button></div></div>'+
+  '<div class="card"><div class="scroll"><table class="ed"><tr><th>#</th><th>工程類別</th><th>天數</th><th>同時</th><th>開始</th><th>結束</th><th>備註</th><th></th></tr><tbody id="srows"></tbody></table></div><br><div class="row"><input id="sAdd" list="sAddCategories" aria-label="選擇或輸入工程名稱" placeholder="選擇工程，或直接輸入新工程名稱"><datalist id="sAddCategories">'+schedCategories().map(function(c){return '<option value="'+esc(c)+'"></option>'}).join('')+'</datalist><button class="s" onclick="schedAdd()">＋加工項</button></div></div>'+
   '<p class="muted">日期下方顯示「手動」的工程會保留指定日期；已完成工程可在備註填寫「已完成」。</p><div class="sum" id="ssum"></div><div class="card"><div class="row acts"><button class="p" id="saveSchedBtn" onclick="saveSched()">儲存成新版本</button><button class="s" onclick="S.view=\'case\';render()">取消</button></div></div>';
   $('#app').innerHTML=h;drawSched()}
 function schedAuto(i){S.sv.rows[i].start='';S.sv.rows[i].end='';drawSched()}
