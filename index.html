@@ -1098,39 +1098,40 @@ function loadTradeVisibility(id){
   }).finally(function(){state.pending=null});return state.pending;
 }
 function hiddenTradeControls(lines){
-  var hidden=currentHiddenTrades().filter(function(cat){return !lines.some(function(l){return l['工程類別']===cat})});
-  return hidden.length?'<details class="hidden-trades"><summary>已隱藏工程（'+hidden.length+'）・恢復顯示</summary><div>'+hidden.map(function(cat){return '<span>'+esc(cat)+' <button class="s" data-restore-trade="'+esc(cat)+'">恢復顯示</button></span>'}).join('')+'</div></details>':'';
+  var hidden=currentHiddenTrades();
+  return hidden.length?'<details class="hidden-trades"><summary>已隱藏工程（'+hidden.length+'）・恢復顯示</summary><p class="muted">隱藏只收起工程卡片，明細與金額仍保留在整案報價；可按恢復顯示。</p><div>'+hidden.map(function(cat){return '<span>'+esc(cat)+' <button class="s" data-restore-trade="'+esc(cat)+'">恢復顯示</button></span>'}).join('')+'</div></details>':'';
 }
-async function removeTrade(cat,button){
+async function removeTrade(cat,button,mode){
+  var hideOnly=mode==='hide';
   if(S.removingTrade||button.disabled)return;
   var id=S.caseId,oldQuote=latestTradeQuote(D,id),previous=oldQuote?(S.quoteCache||{})[oldQuote['報價ID']]||[]:[],quoted=(oldQuote&&!Array.isArray((S.quoteCache||{})[oldQuote['報價ID']]))||previous.some(function(l){return l['工程類別']===cat});
-  var message=quoted?'刪除「'+cat+'」工程？將建立不含此工程的新版草稿，舊報價仍保留在歷史紀錄。成本、已匯款及材料紀錄會保留。':'隱藏「'+cat+'」工程？日後可從「已隱藏工程」恢復顯示。';
+  var message=hideOnly?'隱藏「'+cat+'」工程卡片？明細、金額與整案列印都會保留，可從「已隱藏工程」恢復。':quoted?'刪除「'+cat+'」工程？將建立不含此工程的新版草稿，舊報價仍保留在歷史紀錄。成本、已匯款及材料紀錄會保留。':'刪除「'+cat+'」空白工程？此案件不再顯示這張卡片，可從「已隱藏工程」恢復。';
   if(!confirm(message))return;
-  var done=quoteButton(button,quoted?'刪除中…':'隱藏中…');S.removingTrade=true;
+  var done=quoteButton(button,hideOnly?'隱藏中…':'刪除中…');S.removingTrade=true;
   try{
     var latest=previous;
-    if(quoted){var data=await api('getAll'),q=latestTradeQuote(data,id);latest=q?await api('getQuoteLines',q['報價ID']):[]}
+    if(quoted&&!hideOnly){var data=await api('getAll'),q=latestTradeQuote(data,id);latest=q?await api('getQuoteLines',q['報價ID']):[]}
     if(S.caseId!==id||S.view!=='case')return;
-    if(tradeFingerprint(latest,cat)!==tradeFingerprint(previous,cat))throw Error('此工程已有其他修改，請重新載入後再操作。');
+    if(!hideOnly&&tradeFingerprint(latest,cat)!==tradeFingerprint(previous,cat))throw Error('此工程已有其他修改，請重新載入後再操作。');
     var visibility=await api('setTradeHidden',id,cat,true);
     if(S.caseId!==id||S.view!=='case')return;
     var state=tradeVisibilityState(id);state.revision=(state.revision||0)+1;state.hidden=visibility;state.loaded=true;
-    if(quoted){
+    if(quoted&&!hideOnly){
       var kept=latest.filter(function(l){return l['工程類別']!==cat});
       var saved=await api('saveQuote',id,kept,'刪除工程：'+cat+'（原報價保留於歷史紀錄）','草稿');
       S.quoteCache=S.quoteCache||{};S.quoteCacheTimes=S.quoteCacheTimes||{};S.quoteCache[saved.quoteId]=kept;S.quoteCacheTimes[saved.quoteId]=Date.now();
     }
     if(S.tradeSelection&&S.tradeSelection.caseId===id)S.tradeSelection.categories.delete(cat);
-    toast(quoted?'已從新版報價刪除工程':'工程已移除，可在已隱藏工程恢復');
-    if(quoted){await load();if(S.caseId===id&&S.view==='case')render()}else drawTradeQuotes();
+    toast(hideOnly?'工程卡片已隱藏，原報價金額保留':quoted?'已從新版報價刪除工程':'空白工程已刪除');
+    if(quoted&&!hideOnly){await load();if(S.caseId===id&&S.view==='case')render()}else drawTradeQuotes();
   }catch(e){if(!e.auth)syncState('工程操作未完成：'+(e.message||e)+'。原報價歷史仍保留，請更新資料後再試。',true,false)}finally{S.removingTrade=false;done()}
 }
 async function restoreTrade(cat,button){
   if(S.removingTrade||button.disabled)return;var id=S.caseId,done=quoteButton(button,'恢復中…');S.removingTrade=true;
-  try{var list=await api('setTradeHidden',id,cat,false);if(S.caseId!==id)return;var state=tradeVisibilityState(id);state.revision=(state.revision||0)+1;state.hidden=list;state.loaded=true;if(BH.CATEGORIES.indexOf(cat)<0){var q=latestTradeQuote(D,id);await openEditor(q&&q['報價ID'],cat)}else drawTradeQuotes();toast('工程已恢復，可重新新增報價')}catch(e){if(!e.auth)syncState('恢復工程失敗：'+(e.message||e),true,false)}finally{S.removingTrade=false;done()}
+  try{var list=await api('setTradeHidden',id,cat,false);if(S.caseId!==id)return;var state=tradeVisibilityState(id);state.revision=(state.revision||0)+1;state.hidden=list;state.loaded=true;var q=latestTradeQuote(D,id),cached=q&&(S.quoteCache||{})[q['報價ID']];if(BH.CATEGORIES.indexOf(cat)<0&&!(cached||[]).some(function(l){return l['工程類別']===cat})){await openEditor(q&&q['報價ID'],cat)}else drawTradeQuotes();toast('工程已恢復顯示')}catch(e){if(!e.auth)syncState('恢復工程失敗：'+(e.message||e),true,false)}finally{S.removingTrade=false;done()}
 }
 function tradeQuoteCards(cats,ls,r,selection){
-  function grid(list){return list.length?'<div class="trade-grid">'+list.map(function(cat){var i=cats.indexOf(cat);var rows=ls.filter(function(l){return l['工程類別']===cat});return '<section class="trade-card" data-trade-name="'+esc(cat)+'" data-quoted="'+(rows.length>0)+'"><div class="trade-title"><h4>'+esc(cat)+'</h4><span class="tag">'+(rows.length?rows.length+' 項':'尚未報價')+'</span></div><div class="trade-amount">'+(rows.length?'NT$ '+money(r.byCat[cat]):'—')+'</div><div class="row"><button class="p" data-trade-edit="'+i+'">'+(rows.length?'修改報價':'新增報價')+'</button>'+(rows.length?'<button class="s" data-trade-print="'+i+'">列印此工程</button><button class="s" data-trade-rename="'+i+'">更名工程</button>':'')+'<button class="s trade-remove" data-trade-remove="'+i+'">'+'刪除工程'+'</button>'+(rows.length?'<label class="trade-select"><input type="checkbox" data-trade-select="'+i+'" aria-label="勾選 '+esc(cat)+'"'+(selection.categories.has(cat)?' checked':'')+'>勾選</label>':'')+'</div></section>'}).join('')+'</div>':''}
+  function grid(list){return list.length?'<div class="trade-grid">'+list.map(function(cat){var i=cats.indexOf(cat);var rows=ls.filter(function(l){return l['工程類別']===cat});return '<section class="trade-card" data-trade-name="'+esc(cat)+'" data-quoted="'+(rows.length>0)+'"><div class="trade-title"><h4>'+esc(cat)+'</h4><span class="tag">'+(rows.length?rows.length+' 項':'尚未報價')+'</span></div><div class="trade-amount">'+(rows.length?'NT$ '+money(r.byCat[cat]):'—')+'</div><div class="row"><button class="p" data-trade-edit="'+i+'">'+(rows.length?'修改報價':'新增報價')+'</button>'+(rows.length?'<button class="s" data-trade-print="'+i+'">列印此工程</button><button class="s" data-trade-rename="'+i+'">更名工程</button>':'')+'<button class="s" data-trade-hide="'+i+'">隱藏工程</button><button class="s trade-remove" data-trade-remove="'+i+'">'+'刪除工程'+'</button>'+(rows.length?'<label class="trade-select"><input type="checkbox" data-trade-select="'+i+'" aria-label="勾選 '+esc(cat)+'"'+(selection.categories.has(cat)?' checked':'')+'>勾選</label>':'')+'</div></section>'}).join('')+'</div>':''}
   var main=cats.filter(function(cat){return !bhIsProcurementCategory(cat)}),procurement=cats.filter(bhIsProcurementCategory);
   return (procurement.length&&main.length?'<h4 class="trade-section-label">主工程</h4>':'')+grid(main)+(procurement.length?'<section class="procurement-section"><h4 class="trade-section-label">代購工程</h4><p class="muted">獨立計價，不計入設計監工費。</p>'+grid(procurement)+'</section>':'');
 }
@@ -1138,7 +1139,7 @@ function drawTradeQuotes(){
   var id=S.caseId,q=latestTradeQuote(D,id),box=$('#tradeQuotes');if(!box)return;
   (q?tradeLines(q['報價ID']):Promise.resolve([])).then(function(ls){
     if(S.view!=='case'||S.caseId!==id||$('#tradeQuotes')!==box)return;
-    var hidden=currentHiddenTrades(),cats=tradeCats(ls).filter(function(cat){return hidden.indexOf(cat)<0||ls.some(function(l){return l['工程類別']===cat})}),r=bhCalcQuote(ls.map(function(l){return {category:l['工程類別'],qty:l['換算數量'],price:l['報價單價']}}),bhNum(D.settings['設計監工費率']||0.05));
+    var hidden=currentHiddenTrades(),cats=tradeCats(ls).filter(function(cat){return hidden.indexOf(cat)<0}),r=bhCalcQuote(ls.map(function(l){return {category:l['工程類別'],qty:l['換算數量'],price:l['報價單價']}}),bhNum(D.settings['設計監工費率']||0.05));
     var quoted=cats.filter(function(cat){return ls.some(function(l){return l['工程類別']===cat})});
     var selection=S.tradeSelection;
     if(!selection||selection.caseId!==id)selection=S.tradeSelection={caseId:id,categories:new Set()};
@@ -1162,6 +1163,7 @@ function drawTradeQuotes(){
       updateSelection();
     }
     if($('#printAllTrades'))$('#printAllTrades').onclick=function(){openPrint(q['報價ID'],'',this)};
+    box.querySelectorAll('[data-trade-hide]').forEach(function(b){b.onclick=function(){removeTrade(cats[Number(b.dataset.tradeHide)],b,'hide')}});
     box.querySelectorAll('[data-trade-remove]').forEach(function(b){b.onclick=function(){removeTrade(cats[Number(b.dataset.tradeRemove)],b)}});
     box.querySelectorAll('[data-restore-trade]').forEach(function(b){b.onclick=function(){restoreTrade(b.dataset.restoreTrade,b)}});
     uiBindTradeTools();
