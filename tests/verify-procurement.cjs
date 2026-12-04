@@ -46,3 +46,11 @@ assert(discountBudget.includes('客變裝修折讓'));assert(discountBudget.incl
 const noProc=discountLines.filter(l=>l['工程類別']!=='代購工程'),noProcResult=ctx.bhCalcQuote(noProc.map(l=>({category:l['工程類別'],qty:l['換算數量'],price:l['報價單價']})),0);
 const noProcHtml=ctx.quoteBudgetHtml(['木作工程','折扣／折讓'],noProcResult,0,noProc);assert(noProcHtml.includes('二、折扣／折讓明細'));assert(!noProcHtml.includes('三、代購'));assert(noProcHtml.includes('95,000'));
 console.log('PASS: discount details as section two, main subtotal before discount, procurement as section three, unchanged final total and fee-off calculation');
+
+const subtotalDetails=ctx.quoteDetailHtml(discountLines,['木作工程','代購工程','折扣／折讓']);
+assert(subtotalDetails.includes('木作工程小計</th><td class="num">NT$ 100,000'));
+assert(subtotalDetails.includes('代購工程小計</th><td class="num">NT$ 20,000'));
+assert(subtotalDetails.includes('折扣／折讓小計</th><td class="num">NT$ -5,000'));
+const protectionTotals=ctx.quoteDetailHtml([{'工程類別':'保護工程','項目':'公共區域地坪','換算數量':1,'報價單價':1000},{'工程類別':'保護工程','項目':'室內地坪','換算數量':1,'報價單價':2000}],['保護工程']);
+assert.equal((protectionTotals.match(/保護工程小計/g)||[]).length,1);assert(protectionTotals.includes('NT$ 3,000'));
+console.log('PASS: each detail trade has one subtotal, including both protection groups and signed discounts');
