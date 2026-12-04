@@ -18,6 +18,7 @@ ctx.api=async function(fn,...args){
 };
 ctx.load=async function(){};
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
+ctx.loadTradeVisibility=async()=>false;
 (async()=>{
  assert.equal(ctx.quoteValidUntil('2026-11-18'),'2026-12-18');
  assert.equal(ctx.quoteValidUntil('2026-01-31'),'2026-02-28');

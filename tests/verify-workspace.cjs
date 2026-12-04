@@ -5,7 +5,7 @@ const ctx={console,setTimeout(){},window:{scrollTo(){}},localStorage:{getItem(){
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(__dirname+'/../assets/workspace-ui.js','utf8'),ctx);
 vm.runInContext(fs.readFileSync(__dirname+'/../index.html','utf8').match(/<script>([\s\S]*)<\/script>/)[1].replace(/boot\(\);\s*$/,''),ctx);
-ctx.D=JSON.parse(JSON.stringify(data));ctx.S={view:'list',stage:'全部'};
+ctx.D=JSON.parse(JSON.stringify(data));ctx.S={view:'list',stage:'全部',quoteCache:{'DEMO-Q1':lines}};ctx.tradeVisibilityState('DEMO-K').loaded=true;ctx.loadTradeVisibility=async()=>false;
 ctx.D.cases.push({'案件ID':'K2','客戶ID':'C2','案名':'<img src=x>','階段':'完工','負責人':'小安'});
 ctx.D.customers.push({'客戶ID':'C2','姓名':'第二位業主'});
 ctx.D.payments=[{'案件ID':'DEMO-K','餘額':500,'應收日期':'2026-11-20','已收金額':1000,'收款日':'2026-11-22'}];

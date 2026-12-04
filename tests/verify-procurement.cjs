@@ -21,6 +21,7 @@ const procurement=[
 let serverLines=clone(lines).concat(procurement),saved;ctx.D=clone(data);ctx.S={view:'case',caseId:'DEMO-K'};ctx.load=async()=>{};
 ctx.api=async(fn,...args)=>{if(fn==='getQuoteLines')return clone(serverLines);if(fn==='getAll')return clone(data);if(fn==='saveQuote'){saved=clone(args);serverLines=clone(args[1]);return {quoteId:'PROC-Q'}}throw Error(fn)};
 const flush=()=>new Promise(r=>setImmediate(r));
+ctx.loadTradeVisibility=async()=>false;
 (async()=>{
  await ctx.openEditor('DEMO-Q1','代購工程');assert.equal(ctx.S.lines.length,4);assert.equal(ctx.calc().fee,0);assert.equal(ctx.calc().total,11154);assert(elements.get('#app').innerHTML.includes('代購工程獨立計價'));
  ctx.sum();assert(elements.get('#sum').innerHTML.includes('代購小計'));assert(elements.get('#sum').innerHTML.includes('11,154'));

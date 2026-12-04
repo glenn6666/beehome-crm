@@ -452,7 +452,7 @@ body:has(.qdoc) main{page:auto;padding:0;margin:0;max-width:none}
 <label>密碼</label><input id="lgPw" type="password" autocomplete="current-password">
 <button class="p" id="lgBtn" type="submit">登入</button><div id="lgErr"></div></form></div>
 <div id="toast"></div>
-<script src="assets/project-extras.js?v=selected-trades-1"></script><script src="assets/workspace-ui.js?v=workspace-1"></script><script>
+<script src="assets/project-extras.js?v=selected-trades-1"></script><script src="assets/workspace-ui.js?v=hidden-totals-2"></script><script>
 // ===== 共用計算邏輯（伺服器與網頁共用）=====
 var BH = {
   CM_PER_CHI: 30.3,          // 1 台尺 = 30.3 cm
@@ -1085,27 +1085,28 @@ async function renameTrade(cat,button,name){
 }
 function tradeVisibilityState(id){
   var scope=apiUrl()+'\n'+(localStorage.getItem(K_TOK)||'');
-  if(!S.tradeVisibility||S.tradeVisibility.caseId!==id||S.tradeVisibility.scope!==scope)S.tradeVisibility={caseId:id,scope:scope,hidden:[],loaded:false,pending:null};
-  return S.tradeVisibility;
+  if(!S.tradeVisibilityCases||S.tradeVisibilityScope!==scope){S.tradeVisibilityCases={};S.tradeVisibilityScope=scope}
+  var state=S.tradeVisibilityCases[id];if(!state)state=S.tradeVisibilityCases[id]={caseId:id,scope:scope,hidden:[],loaded:false,pending:null};S.tradeVisibility=state;return state;
 }
 function currentHiddenTrades(){return tradeVisibilityState(S.caseId).hidden}
+function visibleQuoteLines(lines,id){var hidden=tradeVisibilityState(id||S.caseId).hidden;return lines.filter(function(l){return hidden.indexOf(l['工程類別'])<0})}
 function loadTradeVisibility(id){
   var state=tradeVisibilityState(id),revision=state.revision||0;if(state.loaded)return Promise.resolve(false);if(state.pending)return state.pending;
   state.pending=callApi('getTradeVisibility',[id],true).then(function(list){
-    if(S.tradeVisibility!==state||(state.revision||0)!==revision)return false;
+    if(!S.tradeVisibilityCases||S.tradeVisibilityCases[id]!==state||(state.revision||0)!==revision)return false;
     if(!Array.isArray(list)||list.some(function(c){return typeof c!=='string'}))throw Error('工程顯示設定格式不正確');
     state.hidden=list;state.loaded=true;return list.length>0;
   }).finally(function(){state.pending=null});return state.pending;
 }
 function hiddenTradeControls(lines){
   var hidden=currentHiddenTrades();
-  return hidden.length?'<details class="hidden-trades"><summary>已隱藏工程（'+hidden.length+'）・恢復顯示</summary><p class="muted">隱藏只收起工程卡片，明細與金額仍保留在整案報價；可按恢復顯示。</p><div>'+hidden.map(function(cat){return '<span>'+esc(cat)+' <button class="s" data-restore-trade="'+esc(cat)+'">恢復顯示</button></span>'}).join('')+'</div></details>':'';
+  return hidden.length?'<details class="hidden-trades"><summary>已隱藏工程（'+hidden.length+'）・恢復顯示</summary><p class="muted">隱藏工程保留原始明細，但不計入總報價與列印；恢復顯示後重新納入。</p><div>'+hidden.map(function(cat){return '<span>'+esc(cat)+' <button class="s" data-restore-trade="'+esc(cat)+'">恢復顯示</button></span>'}).join('')+'</div></details>':'';
 }
 async function removeTrade(cat,button,mode){
   var hideOnly=mode==='hide';
   if(S.removingTrade||button.disabled)return;
   var id=S.caseId,oldQuote=latestTradeQuote(D,id),previous=oldQuote?(S.quoteCache||{})[oldQuote['報價ID']]||[]:[],quoted=(oldQuote&&!Array.isArray((S.quoteCache||{})[oldQuote['報價ID']]))||previous.some(function(l){return l['工程類別']===cat});
-  var message=hideOnly?'隱藏「'+cat+'」工程卡片？明細、金額與整案列印都會保留，可從「已隱藏工程」恢復。':quoted?'刪除「'+cat+'」工程？將建立不含此工程的新版草稿，舊報價仍保留在歷史紀錄。成本、已匯款及材料紀錄會保留。':'刪除「'+cat+'」空白工程？此案件不再顯示這張卡片，可從「已隱藏工程」恢復。';
+  var message=hideOnly?'隱藏「'+cat+'」工程？保留原始明細，但不計入總報價與列印，可從「已隱藏工程」恢復。':quoted?'刪除「'+cat+'」工程？將建立不含此工程的新版草稿，舊報價仍保留在歷史紀錄。成本、已匯款及材料紀錄會保留。':'刪除「'+cat+'」空白工程？此案件不再顯示這張卡片，可從「已隱藏工程」恢復。';
   if(!confirm(message))return;
   var done=quoteButton(button,hideOnly?'隱藏中…':'刪除中…');S.removingTrade=true;
   try{
@@ -1122,7 +1123,7 @@ async function removeTrade(cat,button,mode){
       S.quoteCache=S.quoteCache||{};S.quoteCacheTimes=S.quoteCacheTimes||{};S.quoteCache[saved.quoteId]=kept;S.quoteCacheTimes[saved.quoteId]=Date.now();
     }
     if(S.tradeSelection&&S.tradeSelection.caseId===id)S.tradeSelection.categories.delete(cat);
-    toast(hideOnly?'工程卡片已隱藏，原報價金額保留':quoted?'已從新版報價刪除工程':'空白工程已刪除');
+    toast(hideOnly?'工程已隱藏，已排除總報價與列印':quoted?'已從新版報價刪除工程':'空白工程已刪除');
     if(quoted&&!hideOnly){await load();if(S.caseId===id&&S.view==='case')render()}else drawTradeQuotes();
   }catch(e){if(!e.auth)syncState('工程操作未完成：'+(e.message||e)+'。原報價歷史仍保留，請更新資料後再試。',true,false)}finally{S.removingTrade=false;done()}
 }
@@ -1137,9 +1138,9 @@ function tradeQuoteCards(cats,ls,r,selection){
 }
 function drawTradeQuotes(){
   var id=S.caseId,q=latestTradeQuote(D,id),box=$('#tradeQuotes');if(!box)return;
-  (q?tradeLines(q['報價ID']):Promise.resolve([])).then(function(ls){
+  Promise.all([q?tradeLines(q['報價ID']):Promise.resolve([]),loadTradeVisibility(id)]).then(function(result){var ls=result[0];
     if(S.view!=='case'||S.caseId!==id||$('#tradeQuotes')!==box)return;
-    var hidden=currentHiddenTrades(),cats=tradeCats(ls).filter(function(cat){return hidden.indexOf(cat)<0}),r=bhCalcQuote(ls.map(function(l){return {category:l['工程類別'],qty:l['換算數量'],price:l['報價單價']}}),bhNum(D.settings['設計監工費率']||0.05));
+    var hidden=currentHiddenTrades(),cats=tradeCats(ls).filter(function(cat){return hidden.indexOf(cat)<0}),r=bhCalcQuote(visibleQuoteLines(ls,id).map(function(l){return {category:l['工程類別'],qty:l['換算數量'],price:l['報價單價']}}),bhNum(D.settings['設計監工費率']||0.05));
     var quoted=cats.filter(function(cat){return ls.some(function(l){return l['工程類別']===cat})});
     var selection=S.tradeSelection;
     if(!selection||selection.caseId!==id)selection=S.tradeSelection={caseId:id,categories:new Set()};
@@ -1285,22 +1286,23 @@ function togglePrintFee(){if(S.negotiationSaving)return;if(S.negotiationDirty){S
 function openPrint(qid,cat,button,selectedTrades){
   if(button&&button.disabled)return Promise.resolve();
   var done=quoteButton(button,'開啟預覽中…'),id=S.caseId,view=S.view;
-  return tradeLines(qid).then(function(ls){if(S.caseId!==id||S.view!==view)return;var selected=selectedTrades?new Set(selectedTrades):null;
+  return Promise.all([tradeLines(qid),loadTradeVisibility(id)]).then(function(result){var all=result[0],ls=visibleQuoteLines(all,id);if(S.caseId!==id||S.view!==view)return;var selected=selectedTrades?new Set(selectedTrades):null;
     var rows=selected?ls.filter(function(l){return selected.has(l['工程類別'])}):cat?ls.filter(function(l){return l['工程類別']===cat}):ls;
     if(selected&&!rows.length)throw Error('勾選的工程沒有報價明細');
-    S.printOrigin='case';S.printQuote=null;S.printWithFee=true;S.printTrade=cat||'';S.printTrades=selected;S.pl=rows;S.negotiationBaseLines=rows.map(function(l){return Object.assign({},l)});S.negotiationBaseRate=bhNum(D.settings['設計監工費率']==null?0.05:D.settings['設計監工費率']);S.negotiationDirty=false;S.negotiationTarget=null;S.negotiationSaving=false;S.qid=qid;S.view='print';render()})
+    S.printOrigin='case';S.printQuote=null;S.printWithFee=true;S.printTrade=cat||'';S.printTrades=selected;S.pl=rows;S.negotiationAllLines=all;S.negotiationHidden=currentHiddenTrades().slice();S.negotiationBaseLines=rows.map(function(l){return Object.assign({},l)});S.negotiationBaseRate=bhNum(D.settings['設計監工費率']==null?0.05:D.settings['設計監工費率']);S.negotiationDirty=false;S.negotiationTarget=null;S.negotiationSaving=false;S.qid=qid;S.view='print';render()})
     .catch(function(e){if(!e.auth){if(S.view==='print')S.view=view;syncState('報價預覽讀取失敗：'+(e.message||e)+'，可再次點選重試。',true,false)}}).finally(done);
 }
-function isNegotiationLine(l){return l['工程類別']==='折扣／折讓'&&l['項目']==='議價折讓（最後總額）'}
+function isNegotiationLine(l){return (l['工程類別']==='折扣／折讓'||/^議價折讓/.test(l['工程類別']))&&l['項目']==='議價折讓（最後總額）'}
 function quoteAllFingerprint(lines){return JSON.stringify(lines.map(function(l){return ['工程類別','項目','尺寸cm','換算數量','單位','成本價','報價單價','廠商','備註'].map(function(k){return String(l[k]==null?'':l[k])})}))}
-function quoteNegotiationLines(lines,target,rate){
+function quoteNegotiationLines(lines,target,rate,hidden){
   var base=lines.filter(function(l){return !isNegotiationLine(l)}).map(function(l){return Object.assign({},l)});
   if(target==null||String(target).trim()==='')return base;
   var value=Number(String(target).replace(/,/g,''));
   if(!Number.isFinite(value)||value<0||!Number.isInteger(value))throw Error('請輸入大於或等於 0 的整數金額');
   var total=bhCalcQuote(base.map(function(l){return {category:l['工程類別'],qty:l['換算數量'],cost:l['成本價'],price:l['報價單價']}}),rate).total;
   if(value>total)throw Error('議價後總額不可高於原報價；增加報價請修改工程明細');
-  if(value<total)base.push({'工程類別':'折扣／折讓','項目':'議價折讓（最後總額）','尺寸cm':'','換算數量':1,'單位':'式','成本價':0,'報價單價':value-total,'小計':value-total,'廠商':'','備註':'議價折讓，不加收設計監工費'});
+  var category='折扣／折讓',suffix=0;while((hidden||[]).indexOf(category)>=0)category='議價折讓'+(++suffix>1?'（'+suffix+'）':'');
+  if(value<total)base.push({'工程類別':category,'項目':'議價折讓（最後總額）','尺寸cm':'','換算數量':1,'單位':'式','成本價':0,'報價單價':value-total,'小計':value-total,'廠商':'','備註':'議價折讓，不加收設計監工費'});
   return base;
 }
 function quoteNegotiationControls(r,rate){
@@ -1312,26 +1314,26 @@ function applyQuoteNegotiation(){
   if(S.negotiationSaving)return;
   var field=$('#quoteNegotiatedTotal');if(!field)return;
   var value=field.value,rate=S.printWithFee===false?0:bhNum(D.settings['設計監工費率']==null?0.05:D.settings['設計監工費率']);
-  try{var proposed=quoteNegotiationLines(S.pl,value,rate)}catch(e){return alert(e.message)}
+  try{var proposed=quoteNegotiationLines(S.pl,value,rate,S.negotiationHidden)}catch(e){return alert(e.message)}
   S.pl=proposed;S.negotiationTarget=String(value).trim()===''?null:Number(value);S.negotiationDirty=quoteAllFingerprint(proposed)!==quoteAllFingerprint(S.negotiationBaseLines||[]);vPrint();
 }
 function saveQuoteNegotiation(){
   if(S.negotiationSaving||!S.negotiationDirty)return;
   var id=S.caseId,rate=S.printWithFee===false?0:bhNum(D.settings['設計監工費率']==null?0.05:D.settings['設計監工費率']),target=bhCalcQuote(S.pl.map(function(l){return {category:l['工程類別'],qty:l['換算數量'],price:l['報價單價']}}),rate).total;
-  var original=S.negotiationBaseLines||[],savedLines;
+  var original=S.negotiationAllLines||S.negotiationBaseLines||[],savedLines;
   S.negotiationSaving=true;vPrint();
-  return api('getAll').then(function(data){
+  return api('getTradeVisibility',id).then(function(hidden){if(JSON.stringify(hidden.slice().sort())!==JSON.stringify((S.negotiationHidden||[]).slice().sort()))throw Error('工程隱藏設定已有更新，請重新開啟整案報價再議價');return api('getAll')}).then(function(data){
     var latest=latestTradeQuote(data,id);if(!latest)throw Error('找不到案件報價');
     var serverRate=bhNum(data.settings['設計監工費率']==null?0.05:data.settings['設計監工費率']);
     if(serverRate!==S.negotiationBaseRate)throw Error('設計監工費率已更新，請重新開啟整案報價再議價');
     return api('getQuoteLines',latest['報價ID']).then(function(current){
       if(quoteAllFingerprint(current)!==quoteAllFingerprint(original))throw Error('案件報價已有更新，請重新開啟整案報價再議價；目前輸入仍保留');
-      savedLines=quoteNegotiationLines(current,target,serverRate);
+      var hidden=S.negotiationHidden||[];savedLines=current.filter(function(l){return hidden.indexOf(l['工程類別'])>=0}).concat(quoteNegotiationLines(current.filter(function(l){return hidden.indexOf(l['工程類別'])<0}),target,serverRate,hidden));
       return api('saveQuote',id,savedLines,'【議價總額】未稅總額調整為 NT$ '+money(target),'草稿');
     });
   }).then(function(result){
     S.quoteCache=S.quoteCache||{};S.quoteCacheTimes=S.quoteCacheTimes||{};S.quoteCache[result.quoteId]=savedLines;S.quoteCacheTimes[result.quoteId]=Date.now();
-    S.qid=result.quoteId;S.printQuote={'案件ID':id,'報價ID':result.quoteId,'日期':D.today};S.pl=savedLines;S.printWithFee=true;S.negotiationTarget=target;S.negotiationDirty=false;S.negotiationBaseLines=savedLines.map(function(l){return Object.assign({},l)});
+    S.qid=result.quoteId;S.printQuote={'案件ID':id,'報價ID':result.quoteId,'日期':D.today};S.pl=visibleQuoteLines(savedLines,id);S.negotiationAllLines=savedLines;S.printWithFee=true;S.negotiationTarget=target;S.negotiationDirty=false;S.negotiationBaseLines=S.pl.map(function(l){return Object.assign({},l)});
     toast('議價已儲存為新版報價');return load();
   }).catch(function(e){if(!e.auth)alert(e.message||'議價儲存失敗，輸入已保留')}).finally(function(){S.negotiationSaving=false;if(S.view==='print')vPrint()});
 }
