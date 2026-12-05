@@ -1,0 +1,21 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),crypto=require('crypto'),clone=x=>JSON.parse(JSON.stringify(x));
+let rows=null,locks=0,writes=0;
+const sheet={getLastRow:()=>rows.length,getRange:(r,c,n,w)=>({getValues:()=>rows.slice(r-1,r-1+n).map(a=>a.slice(c-1,c-1+w)),setValues:v=>{writes++;v.forEach((a,i)=>rows[r-1+i]=clone(a))}}),appendRow:a=>{writes++;rows.push(clone(a))},setFrozenRows(){}};
+const backend={Date,Number,JSON,SpreadsheetApp:{getActive:()=>({getSheetByName:()=>rows?sheet:null,insertSheet:()=>{rows=[];return sheet}}),flush(){}},Utilities:{formatDate:()=> '2026-12-06 10:00:00'},LockService:{getScriptLock:()=>({waitLock(){locks++},releaseLock(){locks--}})},bhExtraCase_:id=>{if(!['C1','C2'].includes(id))throw Error('missing case')}};
+vm.createContext(backend);vm.runInContext(fs.readFileSync(__dirname+'/../backend/ProjectNotice.gs','utf8'),backend);
+const setting={auto:false,start:'2026-12-06',end:'2027-03-15',person:'林晉安',phone:'0980-055-523'};
+assert.equal(backend.getProjectNotice('C1').revision,0);let result=backend.saveProjectNotice('C1',0,'request-000001',setting);assert.equal(result.revision,1);let before=writes;assert.equal(backend.saveProjectNotice('C1',0,'request-000001',setting).revision,1);assert.equal(writes,before);assert.throws(()=>backend.saveProjectNotice('C1',0,'request-000002',setting),/CONFLICT/);assert.throws(()=>backend.saveProjectNotice('C1',1,'request-000003',{...setting,end:'2027-02-29'}),/日期/);assert.throws(()=>backend.getProjectNotice('C3'),/missing/);assert.equal(locks,0);assert(rows[1][2].startsWith('~'));assert.equal(backend.getProjectNotice('C2').data,null);
+function client(id='C1'){
+ const storage=new Map(),ctx={console,Date,Math,TextEncoder,Uint8Array,crypto,JSON,K_TOK:'token',S:{caseId:id},D:{schedules:[{'案件ID':id,'版本':1,'開工日':'2026-12-06','完工日':'2027-03-15'}]},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},apiUrl:()=>'/api',kase:i=>({'案件ID':i,'負責人':'林晉安'}),document:{getElementById:()=>null},confirm:()=>true,alert:msg=>{throw Error(msg)},toast(){},render(){},storage};
+ vm.createContext(ctx);vm.runInContext(fs.readFileSync(__dirname+'/../assets/renovation-notice.js','utf8'),ctx);ctx.vNotice=()=>{};ctx.noticeControls=()=>{};ctx.callApi=async(fn,args)=>clone(backend[fn](...args));return ctx;
+}
+(async()=>{
+ const a=client(),b=client();a.storage.set(a.noticeKey('C1'),JSON.stringify({...setting,person:'過期本機設定'}));await a.openNotice();assert.equal(a.S.notice.value.person,'林晉安','cloud beats stale local setting');await b.openNotice();assert.equal(b.S.notice.value.end,'2027-03-15');
+ a.S.notice.value.person='甲裝置';a.S.notice.dirty=true;before=writes;await Promise.all([a.saveNotice(),a.saveNotice()]);assert.equal(writes,before+1,'double click only writes once');assert.equal(backend.getProjectNotice('C1').data.person,'甲裝置');
+ b.S.notice.value.person='乙裝置';b.S.notice.dirty=true;await b.saveNotice();assert(b.S.notice.error.includes('CONFLICT'));assert.equal(b.S.notice.value.person,'乙裝置','conflict preserves current input');assert.equal(backend.getProjectNotice('C1').data.person,'甲裝置');
+ const fresh=client();await fresh.openNotice();assert.equal(fresh.S.notice.value.person,'甲裝置','fresh computer reads cloud');
+ const migrating=client('C2');migrating.storage.set(migrating.noticeKey('C2'),JSON.stringify({...setting,person:'原本本機負責人'}));await migrating.openNotice();assert.equal(backend.getProjectNotice('C2').data.person,'原本本機負責人');assert.equal(backend.getProjectNotice('C1').data.person,'甲裝置');
+ const offline=client();offline.callApi=async()=>{throw Error('network failed')};await offline.openNotice();assert.equal(offline.S.notice.loaded,false);before=writes;await offline.saveNotice();assert.equal(writes,before,'failed read cannot overwrite cloud');
+ let resolve;const stale=client();stale.callApi=()=>new Promise(r=>resolve=r);const load=stale.openNotice();stale.S.caseId='C2';resolve({revision:5,updatedAt:'',data:setting});await load;assert.equal(stale.S.notice.loaded,false,'late response does not update a different project');assert.equal(locks,0);
+ console.log('PASS: cloud read/save, fresh-device access, project isolation, local migration, stale-local priority, optimistic conflicts, duplicate requests, validation, offline and stale-response guards');
+})().catch(e=>{console.error(e);process.exitCode=1});
