@@ -442,7 +442,7 @@ body:has(.qdoc) main{page:auto;padding:0;margin:0;max-width:none}
  .qdoc .quote-closing .quote-signatures{margin-top:18px}
  .qdoc .quote-closing .quote-foot{margin-top:12px}
 }
-</style><link rel="stylesheet" href="assets/project-extras.css?v=materials-pagination-1"><link rel="stylesheet" href="assets/workspace-ui.css?v=trade-remove-3"></head><body>
+</style><link rel="stylesheet" href="assets/project-extras.css?v=materials-pagination-1"><link rel="stylesheet" href="assets/workspace-ui.css?v=trade-remove-3"><link rel="stylesheet" href="assets/renovation-notice.css?v=1"></head><body>
 <header><b class="brand"><img id="hdLogo" alt="蜂宅 BEE HOME"> <span>CRM・報價</span></b>
 <nav class="nav"><button type="button" data-v="list">案件總覽</button><button type="button" data-v="prices">單價庫</button></nav>
 <button type="button" class="p hd-add" onclick="newCustomer()">＋新增客戶</button></header>
@@ -452,7 +452,7 @@ body:has(.qdoc) main{page:auto;padding:0;margin:0;max-width:none}
 <label>密碼</label><input id="lgPw" type="password" autocomplete="current-password">
 <button class="p" id="lgBtn" type="submit">登入</button><div id="lgErr"></div></form></div>
 <div id="toast"></div>
-<script src="assets/project-extras.js?v=selected-trades-1"></script><script src="assets/workspace-ui.js?v=hidden-totals-2"></script><script>
+<script src="assets/renovation-notice.js?v=1"></script><script src="assets/project-extras.js?v=selected-trades-1"></script><script src="assets/workspace-ui.js?v=hidden-totals-2"></script><script>
 // ===== 共用計算邏輯（伺服器與網頁共用）=====
 var BH = {
   CM_PER_CHI: 30.3,          // 1 台尺 = 30.3 cm
@@ -959,7 +959,7 @@ function unpaid(id){return pays(id).some(function(p){return bhNum(p['餘額'])>0
 function render(){
   screenRevision++;screenIsForm=false;
   document.querySelectorAll('header button[data-v]').forEach(function(b){b.classList.toggle('on',b.dataset.v===S.view)});
-  ({list:vList,case:vCase,editor:vEditor,prices:vPrices,print:vPrint,sched:vSched,schedPrint:vSchedPrint,contract:vContract,ctEdit:vCtEdit,crf:vCrf,crfPrint:vCrfPrint,inquiry:vInquiry,inquiryPrint:vInquiryPrint,extras:typeof vExtras==='function'?vExtras:vCase})[S.view]();
+  ({list:vList,case:vCase,editor:vEditor,prices:vPrices,print:vPrint,sched:vSched,schedPrint:vSchedPrint,contract:vContract,ctEdit:vCtEdit,crf:vCrf,crfPrint:vCrfPrint,inquiry:vInquiry,inquiryPrint:vInquiryPrint,notice:typeof vNotice==='function'?vNotice:vCase,extras:typeof vExtras==='function'?vExtras:vCase})[S.view]();
   window.scrollTo(0,0);
 }
 // ---- 案件列表 ----
@@ -998,7 +998,7 @@ function vCase(){
     ps.map(function(p,i){var late=bhNum(p['餘額'])>0&&p['應收日期']&&p['應收日期']<=D.today;
       return '<tr style="'+(late?'color:var(--r);font-weight:600':'')+'"><td>'+p['期別']+' '+p['比例%']+'%</td><td class="num">'+money(p['應收金額'])+'</td><td><input type="date" id="pd'+i+'" value="'+esc(p['應收日期'])+'"></td><td><input id="pr'+i+'" value="'+bhNum(p['已收金額'])+'" style="width:100px"></td><td><input type="date" id="pp'+i+'" value="'+esc(p['收款日'])+'"></td><td class="num">'+money(p['餘額'])+'</td><td><button class="s" onclick="savePay('+i+')">存</button></td></tr>'}).join('')+'</table></div><p class="muted">有應收日期、到期且未收清的期別會標紅；每天 9 點自動寄提醒給老闆（含 3 天內到期）。</p></div>';
   var ss=scheds(k['案件ID']);
-  h+='<div class="card" id="caseDocuments"><div class="card-hd"><h3>工期表・合約</h3><div class="acts"><button class="p" id="btnSched" onclick="openSched()">＋產生工期表</button><button class="p" id="btnContract" onclick="openContract()">📄 產生合約</button><button class="p" id="btnCrf" onclick="openCrf()">📝 客戶需求表</button><button class="p" id="btnInquiry" onclick="openInquiry()">詢價單</button></div></div><div class="scroll"><table><tr><th>工期版本</th><th>依據報價</th><th>開工</th><th>完工</th><th class="num">工作天</th><th></th></tr>'+
+  h+='<div class="card" id="caseDocuments"><div class="card-hd"><h3>工期表・合約</h3><div class="acts"><button class="p" id="btnSched" onclick="openSched()">＋產生工期表</button><button class="p" id="btnContract" onclick="openContract()">📄 產生合約</button><button class="p" id="btnCrf" onclick="openCrf()">📝 客戶需求表</button><button class="p" id="btnInquiry" onclick="openInquiry()">詢價單</button><button class="p" id="btnNotice" onclick="openNotice()">裝修公告・A4</button></div></div><div class="scroll"><table><tr><th>工期版本</th><th>依據報價</th><th>開工</th><th>完工</th><th class="num">工作天</th><th></th></tr>'+
     ss.map(function(x){return '<tr><td>S'+x['版本']+'</td><td>'+esc(x['報價ID'])+'</td><td>'+x['開工日']+'</td><td>'+x['完工日']+'</td><td class="num">'+x['工作天數']+'</td><td style="white-space:nowrap"><button class="s" onclick="openSched(\''+x['工期ID']+'\')">複製修改</button> <button class="s" onclick="openSchedPrint(\''+x['工期ID']+'\')">工期表</button> <button class="s" aria-label="刪除工期 S'+x['版本']+'" onclick="setSchedDeleted(\''+x['工期ID']+'\',true,this)">刪除</button></td></tr>'}).join('')+'</table></div>'+
     schedDeletedHtml(k['案件ID'])+
     (ss.length?'':'<p class="muted">還沒有工期表。有報價會用「已簽約」的報價（沒有的話用最新版）帶入工種；沒有報價也可以直接產生，自己加工項。</p>')+'<p class="muted">合約不需要報價，會帶入客戶、地址、合約總價、收款期別和最新工期表；缺的資料印成空白底線。</p><p class="muted">「詢價單」可勾選工種、填需求、加上現況與完成圖，一張工種印成一張給工班詢價（圖面只存在這台瀏覽器）。</p></div>';
