@@ -16,7 +16,7 @@ ctx.S.caseSearch='第二位';assert.equal(ctx.uiFilteredCases().length,1);assert
 ctx.S.caseSearch='';ctx.S.stage='待收款';assert.equal(ctx.uiFilteredCases().length,1);
 ctx.S.stage='完工';assert.equal(ctx.uiFilteredCases()[0]['案件ID'],'K2');
 const markup=elements.get('#app').innerHTML;elements.get('#caseSearch').value='找不到';elements.get('#caseSearch').oninput();assert.equal(elements.get('#app').innerHTML,markup,'search must not rebuild the page/input');assert(elements.get('#workspaceCases').innerHTML.includes('找不到符合'));
-let calls=[];ctx.tradeLines=async id=>{calls.push(id);return lines};ctx.uiWarmRecent();assert.deepEqual(calls,['DEMO-Q1']);
+let calls=[];ctx.tradeLines=async id=>{calls.push(id);return lines};ctx.uiWarmRecent();assert.deepEqual(calls,[],'cached hover must not replace project buttons');delete ctx.S.quoteCache['DEMO-Q1'];ctx.uiWarmRecent();assert.deepEqual(calls,['DEMO-Q1']);
 ctx.S={view:'editor',tradeCat:'木作工程',lines:[{cat:'木作工程',item:'',unit:'',qty:2,cost:'',price:'',sup:'',note:''}]};let redraws=0;ctx.drawLines=()=>redraws++;
 ctx.pick(0,'共用名稱');assert.equal(redraws,0);assert.equal(ctx.S.lines[0].price,1200);assert.equal(elements.get('[aria-label="報價單價 1"]').value,1200);
 ctx.upd(0,'note','保留目前焦點');ctx.upd(0,'unit','組');ctx.upd(0,'price',2000,1);assert.equal(redraws,0,'normal edits must not replace rows or steal focus');assert.equal(ctx.S.lines[0].note,'保留目前焦點');assert(elements.get('#sum').innerHTML.includes('4,000'));

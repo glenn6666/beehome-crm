@@ -5,7 +5,7 @@ function uiCaseSearch(k,query){var c=cust(k['客戶ID']);return [k['案件ID'],k
 function uiFilteredCases(){return D.cases.filter(function(k){return (S.stage==='全部'||S.stage==='待收款'&&unpaid(k['案件ID'])||k['階段']===S.stage)&&uiCaseSearch(k,S.caseSearch)}).sort(function(a,b){return Number(unpaid(b['案件ID']))-Number(unpaid(a['案件ID']))||String(b['建立日期']||'').localeCompare(String(a['建立日期']||''))})}
 function uiQuoteTotal(id){var q=latestTradeQuote(D,id);if(!q)return 0;var ls=(S.quoteCache||{})[q['報價ID']],state=tradeVisibilityState(id);if(!Array.isArray(ls)||!state.loaded)return null;return bhCalcQuote(visibleQuoteLines(ls,id).map(function(l){return {category:l['工程類別'],qty:l['換算數量'],price:l['報價單價']}}),bhNum(D.settings['設計監工費率']==null?0.05:D.settings['設計監工費率'])).total}
 function uiUpdateQuoteTotals(){if(S.view!=='list')return;var totals=D.cases.map(function(k){return uiQuoteTotal(k['案件ID'])}),box=$('#workspaceQuoteTotal');if(box)box.textContent=totals.some(function(t){return t===null})?'計算中…':'NT$ '+money(totals.reduce(function(a,b){return a+b},0));uiCaseCards()}
-function uiWarmCase(id){var q=latestTradeQuote(D,id);if(q)Promise.all([tradeLines(q['報價ID'],true),loadTradeVisibility(id)]).then(uiUpdateQuoteTotals).catch(function(){})}
+function uiWarmCase(id){var q=latestTradeQuote(D,id);if(q&&Array.isArray((S.quoteCache||{})[q['報價ID']])&&tradeVisibilityState(id).loaded)return;if(q)Promise.all([tradeLines(q['報價ID'],true),loadTradeVisibility(id)]).then(uiUpdateQuoteTotals).catch(function(){})}
 function uiWarmRecent(){if(!D)return;D.cases.forEach(function(k){uiWarmCase(k['案件ID'])})}
 function uiOpenCase(id){S.caseId=id;S.view='case';render()}
 function uiCaseCards(){
