@@ -1,0 +1,15 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const cases=[['案件ID','合約總價','階段'],['A',989988,'提案'],['B',100,'施工']];
+const payments=[['案件ID','期別','比例%','應收金額','已收金額','收款日','餘額','應收日期','備註','自訂收款請求'],['A','訂金',10,98999,5000,'2026-12-01',93999,'2026-12-07','keep',''],['A','開工',40,395995,0,'',395995,'','keep',''],['A','木作結束',40,395995,0,'',395995,'','keep',''],['A','驗收',10,98999,0,'',98999,'','keep',''],['A','保護','',29778,0,'',29778,'2026-12-10','custom','~request'],['B','訂金',100,100,0,'',100,'','other','']];
+let locked=false,writes=0,quoteId='Q2',hidden=[];
+const sheet=rows=>({getDataRange:()=>({getValues:()=>rows.map(r=>r.slice())}),getRange:(r,c)=>({setValue(v){writes++;rows[r-1][c-1]=v}})});
+const ctx={bhExtraCase_:id=>{if(!['A','B'].includes(id))throw Error('案件不存在')},rows_:n=>n==='報價版本'?[{'案件ID':'A','報價ID':quoteId,'版本':2,'狀態':'草稿'}]:[],sh_:n=>sheet(n==='案件'?cases:payments),getTradeVisibility:()=>hidden,settings_:()=>({'設計監工費率':.05}),getQuoteLines:()=>[{'工程類別':'主工程','換算數量':1,'報價單價':840000},{'工程類別':'折扣／折讓','換算數量':1,'報價單價':-3000}],bhNum:v=>Number(v)||0,bhRound:(n,p)=>Math.round(n*10**p)/10**p,SpreadsheetApp:{flush(){}},LockService:{getScriptLock:()=>({waitLock(){assert(!locked);locked=true},releaseLock(){locked=false}})}};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(__dirname+'/../backend/QuoteCalculation.js','utf8'),ctx);vm.runInContext(fs.readFileSync(__dirname+'/../backend/NegotiatedTotals.gs','utf8'),ctx);
+const custom=JSON.stringify(payments[5]),other=JSON.stringify(payments[6]);
+ctx.applyQuoteTotalToCase('A','Q2',879000,989988);assert.equal(cases[1][1],879000);assert.equal(cases[1][2],'提案');assert.equal(payments[1][3],87900);assert.equal(payments[1][4],5000);assert.equal(payments[1][5],'2026-12-01');assert.equal(payments[1][6],82900);assert.equal(payments.slice(1,5).reduce((n,r)=>n+r[3],0),879000);assert.equal(JSON.stringify(payments[5]),custom);assert.equal(JSON.stringify(payments[6]),other);assert(!locked);
+ctx.applyQuoteTotalToCase('A','Q2',879000,989988);assert.equal(cases[1][1],879000,'retry is idempotent');
+let before=writes;assert.throws(()=>ctx.applyQuoteTotalToCase('A','old',879000,879000),/報價已有更新/);assert.equal(writes,before);
+assert.throws(()=>ctx.applyQuoteTotalToCase('A','Q2',878000,879000),/金額或隱藏/);assert.equal(writes,before);
+cases[1][1]=900000;assert.throws(()=>ctx.applyQuoteTotalToCase('A','Q2',879000,989988),/其他裝置/);assert.equal(writes,before);
+cases[1][1]=879000;payments[1][4]=90000;assert.throws(()=>ctx.applyQuoteTotalToCase('A','Q2',879000,879000),/低於已收/);assert.equal(writes,before,'validation never partially changes payments or case');assert(!locked);
+console.log('PASS: saved quote updates case and proportional installments, contract source, preserves receipts/custom amounts/other cases/stage; rounding, repeat, stale quote, concurrent case and overpayment guards');

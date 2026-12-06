@@ -1308,7 +1308,7 @@ function quoteNegotiationLines(lines,target,rate,hidden){
 function quoteNegotiationControls(r,rate){
   if(S.printOrigin!=='case'||S.printTrade||S.printTrades)return '';
   var base=quoteNegotiationLines(S.pl,null,rate),baseTotal=bhCalcQuote(base.map(function(l){return {category:l['工程類別'],qty:l['換算數量'],price:l['報價單價']}}),rate).total;
-  return '<div class="noprint quote-negotiation"><div><label for="quoteNegotiatedTotal">議價後總額（未稅）</label><input id="quoteNegotiatedTotal" type="number" min="0" max="'+baseTotal+'" step="1" value="'+(S.negotiationTarget==null?r.total:S.negotiationTarget)+'"'+(S.negotiationSaving?' disabled':'')+'></div><button type="button" class="s" onclick="applyQuoteNegotiation()"'+(S.negotiationSaving?' disabled':'')+'>套用議價預覽</button><button type="button" class="p" onclick="saveQuoteNegotiation()"'+(!S.negotiationDirty||S.negotiationSaving?' disabled':'')+'>'+(S.negotiationSaving?'儲存議價中…':'儲存議價為新版')+'</button><p>原報價 NT$ '+money(baseTotal)+'。輸入與客人談定的最後金額，套用後可查看報價單與付款分期。'+(S.negotiationDirty?' <b role="status">議價尚未儲存。</b>':'')+'</p></div>';
+  return '<div class="noprint quote-negotiation"><div><label for="quoteNegotiatedTotal">議價後總額（未稅）</label><input id="quoteNegotiatedTotal" type="number" min="0" max="'+baseTotal+'" step="1" value="'+(S.negotiationTarget==null?r.total:S.negotiationTarget)+'"'+(S.negotiationSaving?' disabled':'')+'></div><button type="button" class="s" onclick="applyQuoteNegotiation()"'+(S.negotiationSaving?' disabled':'')+'>套用議價預覽</button><button type="button" class="p" onclick="saveQuoteNegotiation()"'+(!S.negotiationDirty||S.negotiationSaving?' disabled':'')+'>'+(S.negotiationSaving?'儲存議價中…':'儲存議價為新版')+'</button>'+(!S.negotiationDirty&&bhNum(kase(S.caseId)['合約總價'])!==r.total?'<button type="button" class="p" onclick="syncSavedQuoteTotal()"'+(S.negotiationSaving?' disabled':'')+'>同步已存報價至案件</button>':'')+'<p>原報價 NT$ '+money(baseTotal)+'。輸入與客人談定的最後金額，套用預覽不會修改案件；儲存新版後會同步案件合約總價與比例收款，自訂收款保留原金額。'+(S.negotiationDirty?' <b role="status">議價尚未儲存。</b>':'')+'</p></div>';
 }
 function applyQuoteNegotiation(){
   if(S.negotiationSaving)return;
@@ -1320,10 +1320,10 @@ function applyQuoteNegotiation(){
 function saveQuoteNegotiation(){
   if(S.negotiationSaving||!S.negotiationDirty)return;
   var id=S.caseId,rate=S.printWithFee===false?0:bhNum(D.settings['設計監工費率']==null?0.05:D.settings['設計監工費率']),target=bhCalcQuote(S.pl.map(function(l){return {category:l['工程類別'],qty:l['換算數量'],price:l['報價單價']}}),rate).total;
-  var original=S.negotiationAllLines||S.negotiationBaseLines||[],savedLines;
+  var original=S.negotiationAllLines||S.negotiationBaseLines||[],savedLines,expectedCaseTotal;
   S.negotiationSaving=true;vPrint();
   return api('getTradeVisibility',id).then(function(hidden){if(JSON.stringify(hidden.slice().sort())!==JSON.stringify((S.negotiationHidden||[]).slice().sort()))throw Error('工程隱藏設定已有更新，請重新開啟整案報價再議價');return api('getAll')}).then(function(data){
-    var latest=latestTradeQuote(data,id);if(!latest)throw Error('找不到案件報價');
+    var latest=latestTradeQuote(data,id);if(!latest)throw Error('找不到案件報價');expectedCaseTotal=bhNum((data.cases.find(function(k){return k['案件ID']===id})||{})['合約總價']);
     var serverRate=bhNum(data.settings['設計監工費率']==null?0.05:data.settings['設計監工費率']);
     if(serverRate!==S.negotiationBaseRate)throw Error('設計監工費率已更新，請重新開啟整案報價再議價');
     return api('getQuoteLines',latest['報價ID']).then(function(current){
@@ -1334,8 +1334,15 @@ function saveQuoteNegotiation(){
   }).then(function(result){
     S.quoteCache=S.quoteCache||{};S.quoteCacheTimes=S.quoteCacheTimes||{};S.quoteCache[result.quoteId]=savedLines;S.quoteCacheTimes[result.quoteId]=Date.now();
     S.qid=result.quoteId;S.printQuote={'案件ID':id,'報價ID':result.quoteId,'日期':D.today};S.pl=visibleQuoteLines(savedLines,id);S.negotiationAllLines=savedLines;S.printWithFee=true;S.negotiationTarget=target;S.negotiationDirty=false;S.negotiationBaseLines=S.pl.map(function(l){return Object.assign({},l)});
-    toast('議價已儲存為新版報價');return load();
-  }).catch(function(e){if(!e.auth)alert(e.message||'議價儲存失敗，輸入已保留')}).finally(function(){S.negotiationSaving=false;if(S.view==='print')vPrint()});
+    return api('applyQuoteTotalToCase',id,result.quoteId,target,expectedCaseTotal).then(function(){toast('議價已儲存，案件總價、合約與比例收款已同步');return load()});
+  }).catch(function(e){if(!e.auth)alert((S.negotiationDirty?'議價尚未儲存：':'報價已儲存，但案件金額尚未同步；請按「同步已存報價至案件」重試。')+(e.message||'儲存失敗，輸入已保留'))}).finally(function(){S.negotiationSaving=false;if(S.view==='print')vPrint()});
+}
+
+function syncSavedQuoteTotal(){
+  if(S.negotiationSaving||S.negotiationDirty||S.printOrigin!=='case'||S.printTrade||S.printTrades)return;
+  var id=S.caseId,qid=S.qid,total=bhCalcQuote(S.pl.map(function(l){return {category:l['工程類別'],qty:l['換算數量'],price:l['報價單價']}}),S.printWithFee===false?0:bhNum(D.settings['設計監工費率']==null?0.05:D.settings['設計監工費率'])).total;
+  S.negotiationSaving=true;vPrint();
+  return api('applyQuoteTotalToCase',id,qid,total,bhNum(kase(id)['合約總價'])).then(function(){toast('案件總價、合約與比例收款已同步');return load()}).catch(function(e){if(!e.auth)alert(e.message||'同步失敗，可重試')}).finally(function(){S.negotiationSaving=false;if(S.view==='print')vPrint()});
 }
 
 function quotePublicSpec(note){
