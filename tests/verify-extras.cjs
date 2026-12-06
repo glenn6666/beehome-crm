@@ -50,6 +50,21 @@ ctx.callApi=async (fn,args)=>{calls++;if(fail)throw Error('network unavailable')
  const tradeInput=ctx.extraField('trade','工程類別','自訂押金費用','suggest',['木作工程']);assert(tradeInput.includes('<input'));assert(tradeInput.includes('<datalist'));assert(!tradeInput.includes('<select'));assert(tradeInput.includes('自訂押金費用'));
  ctx.S.extraForm={kind:'cost',id:'',value:withPhoto.costs[0]};let form=ctx.extraFormHtml();assert(form.includes('成本照片／單據'));assert(form.includes(image));assert(form.includes('僅供後台查閱'));assert(ctx.extraCostPhoto(withPhoto.costs[0]).includes('查看照片'));assert.equal(ctx.extraCostPhoto(record.costs[0]),'');ctx.S.extraForm=null;
  ctx.S.view='case';ctx.S.pl=clone(lines);ctx.S.printQuote={'案件ID':'DEMO-K','日期':data.today};ctx.S.printTrade='木作工程';ctx.S.printMaterials=false;ctx.vPrint();assert(elements.get('#app').innerHTML.includes('includeMaterials'));assert(elements.get('#app').innerHTML.includes('quoteMaterialAttachment'));assert.equal(elements.get('#quoteMaterialAttachment').innerHTML,'');
+ // Batch removal preserves unrelated records and stays local until cloud save succeeds.
+ ctx.S.view='extras';ctx.S.extraTab='costs';ctx.S.extraForm=null;
+ a.data.costs=[{...clone(record.costs[0]),id:'bulk-1'},{...clone(record.costs[0]),id:'bulk-2',payments:[]},{...clone(record.costs[0]),id:'keep-3'}];
+ a.selectedCosts=[];ctx.vExtras();assert(elements.get('#app').innerHTML.includes('extraCostRemoveSelected'));
+ ctx.extraSelectCost('bulk-1',true);ctx.extraSelectCost('bulk-1',true);assert.equal(a.selectedCosts.length,1);
+ ctx.extraSelectCost('missing',true);assert.equal(a.selectedCosts.length,1);
+ ctx.extraSelectAllCosts(true);assert.equal(a.selectedCosts.length,3);ctx.extraSelectCost('keep-3',false);
+ assert(elements.get('#extraCostAll').indeterminate);assert.equal(a.selectedCosts.length,2);
+ const before=clone(a.data),remoteBefore=clone(remote);ctx.confirm=()=>false;ctx.extraRemoveSelectedCosts();assert.deepEqual(clone(a.data),before);
+ ctx.confirm=()=>true;ctx.S.extraForm={kind:'cost'};ctx.extraRemoveSelectedCosts();assert.equal(a.data.costs.length,3);ctx.S.extraForm=null;
+ a.saving=true;ctx.extraRemoveSelectedCosts();assert.equal(a.data.costs.length,3);a.saving=false;
+ ctx.extraRemoveSelectedCosts();assert.deepEqual(clone(a.data.costs.map(c=>c.id)),['keep-3']);assert.equal(a.data.materials.length,1);assert(a.dirty);assert.deepEqual(clone(remote),remoteBefore);
+ assert.deepEqual(clone(ctx.extraTotals(a.data.costs)),{cost:20000,paid:5000,due:15000});
+ fail=true;await ctx.extraSave();assert(a.dirty);assert.equal(a.data.costs.length,1);fail=false;await ctx.extraSave();assert(!a.dirty);assert.equal(remote.data.costs.length,1);
+ a.selectedCosts=['keep-3'];await ctx.extraLoad('DEMO-K',true);assert.equal(a.selectedCosts.length,0);
  token='different-login';assert.equal(ctx.extraState('DEMO-K').data,null,'no private record leaks across login scopes');
  assert.throws(()=>ctx.extraNumber('',true));assert.throws(()=>ctx.extraNumber('-1',true));assert(!ctx.extraValidDate('2026-02-30'));
  console.log('PASS: backend persistence, case isolation, CAS conflicts, idempotent retry, failed-commit recovery, image chunks, validation; frontend totals, read deduplication, write retry, authenticated scope and public material privacy');

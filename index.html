@@ -442,7 +442,7 @@ body:has(.qdoc) main{page:auto;padding:0;margin:0;max-width:none}
  .qdoc .quote-closing .quote-signatures{margin-top:18px}
  .qdoc .quote-closing .quote-foot{margin-top:12px}
 }
-</style><link rel="stylesheet" href="assets/project-extras.css?v=materials-pagination-1"><link rel="stylesheet" href="assets/workspace-ui.css?v=trade-remove-3"><link rel="stylesheet" href="assets/renovation-notice.css?v=cloud-2"></head><body>
+</style><link rel="stylesheet" href="assets/project-extras.css?v=bulk-cost-1"><link rel="stylesheet" href="assets/workspace-ui.css?v=trade-remove-3"><link rel="stylesheet" href="assets/renovation-notice.css?v=cloud-2"></head><body>
 <header><b class="brand"><img id="hdLogo" alt="蜂宅 BEE HOME"> <span>CRM・報價</span></b>
 <nav class="nav"><button type="button" data-v="list">案件總覽</button><button type="button" data-v="prices">單價庫</button></nav>
 <button type="button" class="p hd-add" onclick="newCustomer()">＋新增客戶</button></header>
@@ -452,7 +452,7 @@ body:has(.qdoc) main{page:auto;padding:0;margin:0;max-width:none}
 <label>密碼</label><input id="lgPw" type="password" autocomplete="current-password">
 <button class="p" id="lgBtn" type="submit">登入</button><div id="lgErr"></div></form></div>
 <div id="toast"></div>
-<script src="assets/renovation-notice.js?v=cloud-2"></script><script src="assets/project-extras.js?v=selected-trades-1"></script><script src="assets/workspace-ui.js?v=notice-cloud-3"></script><script>
+<script src="assets/renovation-notice.js?v=cloud-2"></script><script src="assets/project-extras.js?v=bulk-cost-1"></script><script src="assets/workspace-ui.js?v=notice-cloud-3"></script><script src="assets/custom-payments.js?v=1"></script><script>
 // ===== 共用計算邏輯（伺服器與網頁共用）=====
 var BH = {
   CM_PER_CHI: 30.3,          // 1 台尺 = 30.3 cm
@@ -994,9 +994,9 @@ function vCase(){
   h+='<details class="card" id="caseHistory"><summary>整案報價歷史（'+qs.length+' 版）</summary><div class="scroll"><table><tr><th>版本</th><th>日期</th><th class="num">總價</th><th class="num">毛利率</th><th>狀態</th><th class="hide-m">變更說明</th><th></th></tr>'+
     qs.map(function(q){return '<tr><td>V'+q['版本']+'</td><td>'+q['日期']+'</td><td class="num">'+money(q['總價'])+'</td><td class="num">'+(q['成本']?q['毛利率%']+'%':'<span class="muted">缺成本</span>')+'</td><td><select onchange="qStatus(\''+q['報價ID']+'\',this.value)">'+['草稿','已送出','已簽約','作廢'].map(function(s){return '<option'+(s===q['狀態']?' selected':'')+'>'+s+'</option>'}).join('')+'</select></td><td class="hide-m">'+esc(q['變更說明'])+'</td><td style="white-space:nowrap"><button class="s" onclick="openPrint(\''+q['報價ID']+'\',\'\',this)">整案報價單</button></td></tr>'}).join('')+'</table></div>'+(qs.length?'':'<p class="muted">還沒有報價。</p>')+'</details>';
   var ps=pays(k['案件ID']);
-  h+='<div class="card" id="casePayments"><div class="card-hd"><h3>收款 <span class="sub">訂金 10／開工 40／木作結束 40／驗收 10</span></h3>'+(ps.length?'':'<div class="acts"><button class="p" onclick="mkPay()">建立收款期別</button></div>')+'</div><div class="scroll"><table><tr><th>期別</th><th class="num">應收</th><th>應收日期</th><th class="num">已收</th><th>收款日</th><th class="num">餘額</th><th></th></tr>'+
+  h+='<div class="card" id="casePayments"><div class="card-hd"><h3>收款 <span class="sub">可依案件新增自訂收款</span></h3><div class="acts"><button class="p" onclick="newCustomPay()">＋新增自訂收款</button>'+(ps.length?'':'<button class="s" onclick="mkPay()">建立預設四期</button>')+'</div>'+'</div><div class="scroll"><table><tr><th>期別</th><th class="num">應收</th><th>應收日期</th><th class="num">已收</th><th>收款日</th><th class="num">餘額</th><th></th></tr>'+
     ps.map(function(p,i){var late=bhNum(p['餘額'])>0&&p['應收日期']&&p['應收日期']<=D.today;
-      return '<tr style="'+(late?'color:var(--r);font-weight:600':'')+'"><td>'+p['期別']+' '+p['比例%']+'%</td><td class="num">'+money(p['應收金額'])+'</td><td><input type="date" id="pd'+i+'" value="'+esc(p['應收日期'])+'"></td><td><input id="pr'+i+'" value="'+bhNum(p['已收金額'])+'" style="width:100px"></td><td><input type="date" id="pp'+i+'" value="'+esc(p['收款日'])+'"></td><td class="num">'+money(p['餘額'])+'</td><td><button class="s" onclick="savePay('+i+')">存</button></td></tr>'}).join('')+'</table></div><p class="muted">有應收日期、到期且未收清的期別會標紅；每天 9 點自動寄提醒給老闆（含 3 天內到期）。</p></div>';
+      return '<tr style="'+(late?'color:var(--r);font-weight:600':'')+'"><td>'+esc(p['期別'])+(p['比例%']!==''&&p['比例%']!=null?' '+esc(p['比例%'])+'%':'')+'</td><td class="num">'+money(p['應收金額'])+'</td><td><input type="date" id="pd'+i+'" value="'+esc(p['應收日期'])+'"></td><td><input id="pr'+i+'" value="'+bhNum(p['已收金額'])+'" style="width:100px"></td><td><input type="date" id="pp'+i+'" value="'+esc(p['收款日'])+'"></td><td class="num">'+money(p['餘額'])+'</td><td><button class="s" onclick="savePay('+i+')">存</button></td></tr>'}).join('')+'</table></div><p class="muted">有應收日期、到期且未收清的期別會標紅；每天 9 點自動寄提醒給老闆（含 3 天內到期）。</p></div>';
   var ss=scheds(k['案件ID']);
   h+='<div class="card" id="caseDocuments"><div class="card-hd"><h3>工期表・合約</h3><div class="acts"><button class="p" id="btnSched" onclick="openSched()">＋產生工期表</button><button class="p" id="btnContract" onclick="openContract()">📄 產生合約</button><button class="p" id="btnCrf" onclick="openCrf()">📝 客戶需求表</button><button class="p" id="btnInquiry" onclick="openInquiry()">詢價單</button><button class="p" id="btnNotice" onclick="openNotice()">裝修公告・A4</button></div></div><div class="scroll"><table><tr><th>工期版本</th><th>依據報價</th><th>開工</th><th>完工</th><th class="num">工作天</th><th></th></tr>'+
     ss.map(function(x){return '<tr><td>S'+x['版本']+'</td><td>'+esc(x['報價ID'])+'</td><td>'+x['開工日']+'</td><td>'+x['完工日']+'</td><td class="num">'+x['工作天數']+'</td><td style="white-space:nowrap"><button class="s" onclick="openSched(\''+x['工期ID']+'\')">複製修改</button> <button class="s" onclick="openSchedPrint(\''+x['工期ID']+'\')">工期表</button> <button class="s" aria-label="刪除工期 S'+x['版本']+'" onclick="setSchedDeleted(\''+x['工期ID']+'\',true,this)">刪除</button></td></tr>'}).join('')+'</table></div>'+
@@ -1557,7 +1557,7 @@ function contractMap(){var k=kase(S.caseId),c=cust(k['客戶ID']),st=D.settings,
   var pl=(ps.length?ps.map(function(p){return {name:p['期別'],pct:p['比例%'],amount:p['應收金額']}}):(total?bhPaySchedule(total):[]));
   return {'案名':caseName(k,c),'甲方姓名':c['姓名'],'甲方電話':c['電話'],'甲方地址':(S.ctOv&&S.ctOv.c===S.caseId&&S.ctOv['甲方地址']!=null)?S.ctOv['甲方地址']:(c['地址']||k['地址']||''),'乙方名稱':st['合約公司名稱']||st['公司名稱'],'乙方負責人':st['公司負責人']||st['廠商署名'],'乙方統編':st['公司統編'],'乙方地址':st['公司地址'],'乙方電話':st['公司電話'],'乙方登記證號':'內營室技字第40EB034343號',
     '工程地點':(S.ctOv&&S.ctOv.c===S.caseId&&S.ctOv['工程地點']!=null)?S.ctOv['工程地點']:siteAddr(k,c),'案件編號':k['案件ID'],'報價編號':q['報價ID'],'合約總價數字':total?String(Math.round(total)):'','合約總價':total?money(total):'','合約總價大寫':total?bhChineseMoney(total):'',
-    '付款表':pl.length?pl.map(function(p,i){var amt=Math.round(bhNum(p.amount));return cn[i]+'、'+(i===0?'本契約簽訂日，甲方支付工程總價'+p.pct+'%簽約金計'+amt+'元。':'依附件進行至節點'+(i+1)+'：'+(BH.PAY_NODES[p.name]||p.name)+'時，甲方'+(i===pl.length-1?'應':'')+'支付工程總價'+p.pct+'%計'+amt+'元。')}).join('\n'):'',
+    '付款表':pl.length?pl.map(function(p,i){var amt=Math.round(bhNum(p.amount));return (cn[i]||String(i+1))+'、'+(p.pct===''||p.pct==null?'依附件收款節點：'+p.name+'，甲方支付'+amt+'元。':i===0?'本契約簽訂日，甲方支付工程總價'+p.pct+'%簽約金計'+amt+'元。':'依附件進行至節點'+(i+1)+'：'+(BH.PAY_NODES[p.name]||p.name)+'時，甲方'+(i===pl.length-1?'應':'')+'支付工程總價'+p.pct+'%計'+amt+'元。')}).join('\n'):'',
     '開工日':s['開工日'],'完工日':s['完工日'],'開工日民國':s['開工日']?bhRoc(s['開工日']):'','完工日民國':s['完工日']?bhRoc(s['完工日']):'','工作天數':s['工作天數'],'工期編號':s['工期ID'],'代辦費用':'','規費預付日數':''}}
 function contractArticleContent(article){
   var text=article['內容']||'';if(!/第(?:二十四|24)條/.test(article['標題']||''))return text;
